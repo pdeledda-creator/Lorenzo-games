@@ -9,8 +9,8 @@ La Alpha 1.0 usa Three.js per modelli, materiali, luci e telecamera. Rapier 3D (
 ## Partita
 
 - Visuale 3D in terza persona dietro l’auto. Car Cam segue la direzione dell’auto e Ball Cam inquadra il gioco verso il pallone. La telecamera si accorcia in prossimità delle superfici.
-- Campo con angoli arrotondati. Raccordi continui tra pavimento, pareti e soffitto, percorribili anche dal pallone. Le auto possono guidare sulle pareti e avanzare sul soffitto per un breve periodo prima di cadere.
-- Porte larghe e profonde, percorribili in auto. Un gol vale quando il pallone ha superato completamente la linea all’interno della porta.
+- Campo di 92 × 136 unità di gioco, con angoli arrotondati. Raccordi continui tra pavimento, pareti e soffitto, percorribili anche dal pallone. Le auto possono guidare sulle pareti e avanzare sul soffitto per un breve periodo prima di cadere.
+- Porte larghe 32, alte 12 e profonde 12 unità di gioco, percorribili in auto. Un gol vale quando il pallone ha superato completamente la linea all’interno della porta.
 - Collisioni tra tutte le auto e con il pallone. Turbo con ricariche sul campo, salto, doppio salto, flip direzionali e Air Roll.
 - Partite da 5 minuti di gioco, seguite da supplementari a golden gol in caso di parità.
 - Modalità previste: 1v1, 2v2, 3v3, 4v4, allenamento libero e partita personalizzata. Gli altri giocatori sono inizialmente controllati dal computer. Multiplayer in una fase successiva. Nessun torneo.
@@ -106,6 +106,18 @@ Nessun bonus per gol aerei, gol dalla distanza o parate speciali. A fine partita
 - Colori, vernici, ruote, adesivi, effetti del turbo, scie ed esplosioni dei gol.
 - Profilo con nickname, avatar, banner e titoli. Titoli sbloccabili attraverso livelli e obiettivi speciali. Salvataggio dei progressi.
 - Nessun acquisto con denaro reale.
+
+## Esplosioni gol
+
+Le esplosioni sono ricompense cosmetiche legate al livello di esperienza. Si possono vedere in **Ricompense → Esplosioni gol** prima dello sblocco. La scelta iniziale è **Nessuna esplosione**. Si può equipaggiare una ricompensa sbloccata oppure disattivarla in qualsiasi momento. La scelta vale per i gol della propria squadra e viene salvata nel profilo.
+
+| Livello | Esplosione |
+| --- | --- |
+| 1 | Nebulosa |
+| 5 | Onda abissale |
+| 12 | Impulso digitale |
+| 22 | Buco nero |
+| 35 | Corona solare |
 
 ## Perimetro della Alpha 1.0
 

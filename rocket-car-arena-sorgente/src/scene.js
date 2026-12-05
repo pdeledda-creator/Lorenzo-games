@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { field } from './arena.js';
+import { GoalBurst } from './goal-burst.js';
 import { box, light, makeBall, makeCar, mesh, metal } from './models.js';
 
 const v = (x, y, z) => new T.Vector3(x, y, z);
@@ -100,28 +101,30 @@ function sky() {
 }
 
 function pitchTexture() {
+  const { x, z, ramp, goalWidth } = field;
+  const boxWidth = goalWidth + 8;
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 1536;
   const g = canvas.getContext('2d');
   g.translate(512, 768);
-  g.scale(1024 / (field.x * 2), 1536 / (field.z * 2));
+  g.scale(1024 / (x * 2), 1536 / (z * 2));
   g.fillStyle = '#172d3a';
-  g.fillRect(-44, -64, 88, 128);
+  g.fillRect(-x, -z, 2 * x, 2 * z);
   const random = generator(876);
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < Math.ceil(z / 4); i++) {
     g.fillStyle = i % 2 ? '#0d273325' : '#76b4c010';
-    g.fillRect(-44, i * 8 - 64, 88, 8);
+    g.fillRect(-x, i * 8 - z, 2 * x, 8);
   }
   for (let i = 0; i < 30000; i++) {
     g.fillStyle = i % 3 ? '#9eb6c310' : '#090f2020';
-    g.fillRect(random() * 88 - 44, random() * 128 - 64, .095, .18);
+    g.fillRect((random() * 2 - 1) * x, (random() * 2 - 1) * z, .095, .18);
   }
   g.strokeStyle = '#bcced9';
   g.lineWidth = .21;
   g.beginPath();
-  g.moveTo(-36, 0);
-  g.lineTo(36, 0);
+  g.moveTo(ramp - x, 0);
+  g.lineTo(x - ramp, 0);
   g.stroke();
   g.beginPath();
   g.arc(0, 0, 10.1, 0, 2 * Math.PI);
@@ -132,21 +135,21 @@ function pitchTexture() {
   g.fill();
   for (const sign of [-1, 1]) {
     const tint = sign === 1 ? '#66adf5' : '#ff9874';
-    const fade = g.createLinearGradient(0, 39 * sign, 0, 64 * sign);
+    const fade = g.createLinearGradient(0, (z - 25) * sign, 0, z * sign);
     fade.addColorStop(0, '#00000000');
     fade.addColorStop(1, tint + '66');
     g.fillStyle = fade;
-    g.fillRect(-44, sign > 0 ? 39 : -64, 88, 25);
+    g.fillRect(-x, sign > 0 ? z - 25 : -z, 2 * x, 25);
     g.strokeStyle = tint;
     g.lineWidth = .25;
     g.beginPath();
-    g.moveTo(-23, sign * 56);
-    g.lineTo(-23, sign * 44);
-    g.lineTo(23, sign * 44);
-    g.lineTo(23, sign * 56);
+    g.moveTo(-boxWidth, sign * (z - ramp));
+    g.lineTo(-boxWidth, sign * (z - 20));
+    g.lineTo(boxWidth, sign * (z - 20));
+    g.lineTo(boxWidth, sign * (z - ramp));
     g.stroke();
     g.beginPath();
-    g.arc(0, sign * 50, 9, sign === 1 ? Math.PI : 0, sign === 1 ? 2 * Math.PI : Math.PI);
+    g.arc(0, sign * (z - 14), 9, sign === 1 ? Math.PI : 0, sign === 1 ? 2 * Math.PI : Math.PI);
     g.stroke();
   }
   const texture = new T.CanvasTexture(canvas);
@@ -158,6 +161,79 @@ function pitchTexture() {
 function lines(points, color, opacity = 1) {
   const geometry = new T.BufferGeometry().setFromPoints(points);
   return new T.LineSegments(geometry, new T.LineBasicMaterial({ color, transparent: opacity < 1, opacity }));
+}
+
+function arenaWallMaterial() {
+  return new T.ShaderMaterial({
+    side: T.DoubleSide, transparent: true, depthWrite: false,
+    vertexShader: `
+      varying vec3 p;
+      void main() {
+        p = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      varying vec3 p;
+      void main() {
+        vec3 blue = vec3(.022, .31, .75);
+        vec3 orange = vec3(.91, .21, .033);
+        vec3 team = mix(blue, orange, smoothstep(-34., 34., p.z));
+        float bottom = 1. - smoothstep(8.65, 9.02, p.y);
+        float rail = max(1. - smoothstep(.075, .14, abs(p.y - 8.67)),
+                         1. - smoothstep(.045, .12, abs(p.y - 17.88)));
+        float ticks = (1. - smoothstep(.09, .16, abs(fract((p.x + abs(p.z)) * .45) - .5)))
+          * smoothstep(8.9, 9.03, p.y) * (1. - smoothstep(9.27, 9.43, p.y));
+        float canopy = smoothstep(18., 23., p.y);
+        vec3 tint = mix(team * .47, team + vec3(.14), max(rail, ticks * .46));
+        gl_FragColor = vec4(tint, max(max(.075 + .71 * bottom, .85 * rail), .16 * canopy + .48 * ticks));
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+function paintGoalFloor() {
+  const material = new T.MeshStandardMaterial({ color: 0x18272f, side: T.DoubleSide, roughness: .83 });
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 goalPoint;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\n goalPoint = position;',
+    );
+    shader.fragmentShader = 'varying vec3 goalPoint;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>', `
+      #include <color_fragment>
+      vec3 team = goalPoint.z < 0. ? vec3(.07,.38,.90) : vec3(.96,.27,.078);
+      float depth = abs(goalPoint.z) - ${field.z.toFixed(2)};
+      float threshold = 1. - smoothstep(.15,.26,abs(depth));
+      float side = 1. - smoothstep(.08,.14,abs(abs(goalPoint.x)-${(field.goalWidth - .44).toFixed(2)}));
+      float dash = step(.36, fract(depth * .48)) * step(.0, depth);
+      diffuseColor.rgb = mix(diffuseColor.rgb, team * .24, smoothstep(-3.,8.,depth));
+      diffuseColor.rgb += team * (.44 * threshold + .54 * side * dash);
+    `);
+  };
+  return material;
+}
+
+function goalFrames(group, structure, steel) {
+  const { z, goalWidth: w, goalHeight: h, goalDepth: depth } = field;
+  for (const sign of [-1, 1]) {
+    const color = teamColors[sign > 0 ? 1 : 0];
+    const trim = light(color, 1.18);
+    const inner = light(sign > 0 ? 0xffc694 : 0x9addee, .82);
+    const recess = metal(sign > 0 ? 0x782d1b : 0x153b65, .49, .43);
+    for (const side of [-1, 1]) {
+      box(group, 1.51, h + .52, .69, structure, side * (w + .77), (h + .52) / 2, sign * (z + .34), .18);
+      box(group, .65, h + .19, .37, recess, side * (w + .37), (h + .19) / 2, sign * (z + .05), .15);
+      box(group, .145, h, .20, inner, side * (w + .09), h / 2, sign * (z - .09), .06);
+      box(group, .25, h + .38, .20, trim, side * (w + .81), (h + .38) / 2, sign * (z - .03), .075);
+      box(group, 1.13, .29, depth - .48, structure, side * (w + .58), h + .21, sign * (z + depth / 2), .11);
+      box(group, .13, .14, depth - .52, trim, side * (w + .18), h + .13, sign * (z + depth / 2), .04);
+      box(group, .24, h, .24, recess, side * (w + .12), h / 2, sign * (z + depth + .12), .05);
+    }
+    box(group, w * 2 + 3.02, 1.12, .68, structure, 0, h + .59, sign * (z + .35), .24);
+    box(group, w * 2 + 1.42, .39, .39, recess, 0, h + .25, sign * (z + .06), .135);
+    box(group, w * 2 + .31, .15, .20, inner, 0, h + .086, sign * (z - .095), .055);
+    box(group, w * 2 + 1.72, .24, .20, trim, 0, h + .53, sign * (z - .039), .075);
+    box(group, w * 2 + .6, .28, .26, steel, 0, h + .12, sign * (z + depth + .11), .06);
+  }
 }
 
 function surfaceMeshes(group, geometry) {
@@ -175,19 +251,18 @@ function surfaceMeshes(group, geometry) {
       varying vec3 p;
       void main() {
         vec3 axis = abs(normalize(cross(dFdx(p), dFdy(p))));
-        vec3 q = abs(fract(p * .61 + .5) - .5);
-        vec3 line = (1. - smoothstep(vec3(.018), .018 + fwidth(p * .61), q)) * (1. - axis);
+        vec3 q = abs(fract(p * .71 + .5) - .5);
+        vec3 line = (1. - smoothstep(vec3(.027), .027 + fwidth(p * .71), q)) * (1. - axis);
         float a = max(max(line.x,line.y),line.z);
-        vec3 tint = p.z < 0. ? vec3(.25,.55,1.) : vec3(1.,.34,.16);
-        gl_FragColor = vec4(tint, .045 + a * .48);
+        vec3 tint = p.z < 0. ? vec3(.16,.51,.96) : vec3(1.,.43,.21);
+        gl_FragColor = vec4(tint, .035 + a * .65);
         #include <colorspace_fragment>
       }`,
   });
-  const shell = new T.MeshStandardMaterial({ color: 0x476d91, roughness: .54, metalness: .22,
-    side: T.DoubleSide, transparent: true, opacity: .16, depthWrite: false });
+  const shell = arenaWallMaterial();
   const materials = {
-    floor, ramp: floor, goalFloor: new T.MeshStandardMaterial({ color: 0x314759, side: T.DoubleSide, roughness: .9 }),
-    goalSide: new T.MeshStandardMaterial({ color: 0x274159, side: T.DoubleSide, roughness: .5 }),
+    floor, ramp: floor, goalFloor: paintGoalFloor(),
+    goalSide: new T.MeshStandardMaterial({ color: 0x162331, side: T.DoubleSide, roughness: .68 }),
     net: shaderNet, wall: shell, upper: shell,
   };
   const buckets = {};
@@ -225,9 +300,7 @@ function surfaceMeshes(group, geometry) {
 }
 
 function barriers(group) {
-  const { x, z, height, ramp, corner, goalWidth: w, goalHeight: h } = field;
-  const blue = light(teamColors[0], 1.5);
-  const orange = light(teamColors[1], 1.5);
+  const { x, z, height, ramp, corner } = field;
   const structure = metal(0x25394f, .52, .62);
   const steel = metal(0x5d8295, .47, .55);
   const pole = metal(0x1e2d40, .37, .63);
@@ -241,46 +314,19 @@ function barriers(group) {
     ceiling.push(v(-x + ramp, height - .06, pz), v(x - ramp, height - .06, pz));
   }
   group.add(lines(ceiling, lineBlue, .25));
+  goalFrames(group, structure, steel);
   for (const sign of [-1, 1]) {
-    const lamp = sign === -1 ? blue : orange;
-    // The goals are framed above the opening and beside each post.
-    for (const side of [-1, 1]) {
-      box(group, .40, h, .55, steel, side * (w + .28), h / 2, z * sign, .12);
-      box(group, .10, h, .12, lamp, side * (w + .12), h / 2, (z - .35) * sign, .04);
-      box(group, 1.05, .18, 11.6, steel, side * (w + .31), h + .14, (z + 6) * sign, .075);
-    }
-    box(group, w * 2 + 1.05, .51, .65, steel, 0, h + .26, z * sign, .12);
-    box(group, w * 2, .10, .13, lamp, 0, h + .05, (z - .39) * sign, .045);
-    for (const y of [8.14, 11.7, 17.95]) {
-      const sideLength = 2 * (z - corner);
-      box(group, .13, y === 11.7 ? .72 : .17, sideLength, y === 11.7 ? structure : steel, sign * (x + .06), y, 0, 0);
-      if (y >= h) box(group, 2 * (x - corner), .16, .15, y === 17.95 ? steel : structure, 0, y, sign * (z + .06), 0);
-      else for (const side of [-1, 1]) {
-        const half = x - corner - w;
-        box(group, half, .19, .15, lamp, side * (w + half / 2), y, sign * (z + .09), 0);
-      }
-    }
     for (let row = 0; row < 7; row++) {
       const material = row % 2 ? structure : pole;
-      box(group, 3.9, 1.5, 106, material, sign * (49 + row * 3.15), row * 1.28 - 3.5, 0, 0);
-      box(group, .11, .13, 105, light(0x396d91, .35), sign * (47.16 + row * 3.15), row * 1.28 - 2.72, 0, 0);
+      box(group, 3.9, 1.5, 2 * (z - corner + 1), material, sign * (x + 5 + row * 3.15), row * 1.28 - 3.5, 0, 0);
+      box(group, .11, .13, 2 * (z - corner + .5), light(0x396d91, .35), sign * (x + 3.16 + row * 3.15), row * 1.28 - 2.72, 0, 0);
     }
     for (let k = -4; k <= 4; k++) {
-      const pz = k * 12.5;
+      const spacing = (z - corner - 2) / 4;
+      const pz = k * spacing;
       box(group, .41, 18.5, .45, pole, sign * (x + .58), 12, pz, .06);
       box(group, .62, .42, 3.0, light(0xa6d7f0, 1.5), sign * (x + .44), 21, pz, .07);
-      glazing.push(v(sign * x, 8, pz - 6.25), v(sign * x, 18, pz - 6.25));
-    }
-  }
-  // Curved rails echo the physical corners without entering the driving surface.
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const material = sz === -1 ? blue : orange;
-    for (const y of [8.07, 17.96]) {
-      const curve = new T.CurvePath();
-      const p = i => v(sx * (x - corner + (corner + .08) * Math.cos(i * Math.PI / 32)), y,
-        sz * (z - corner + (corner + .08) * Math.sin(i * Math.PI / 32)));
-      for (let i = 0; i < 16; i++) curve.add(new T.LineCurve3(p(i), p(i + 1)));
-      mesh(group, new T.TubeGeometry(curve, 32, .073, 5, false), material);
+      glazing.push(v(sign * x, 8, pz - spacing / 2), v(sign * x, 18, pz - spacing / 2));
     }
   }
   group.add(lines(glazing, 0x6a9cbb, .35));
@@ -338,6 +384,7 @@ export class GameView {
     this.arena.add(fill);
     surfaceMeshes(this.arena, geometry);
     barriers(this.arena);
+    this.goalBurst = new GoalBurst(this.arena);
     this.padMeshes = pads.map(pad => makePad(this.arena, pad));
     this.cars = [makeCar(color), makeCar(0xe65d30, true)];
     this.ball = makeBall();
@@ -380,6 +427,7 @@ export class GameView {
     }
 
     this.camera = new T.PerspectiveCamera(57, 1, .14, 1100);
+    this.effectCamera = new T.PerspectiveCamera(48, 1, .14, 1100);
     this.menuCamera = new T.PerspectiveCamera(39, 1, .1, 1100);
     this.camHeading = v(0, 0, 1);
     this.camPosition = v(0, 0, 0);
@@ -395,7 +443,7 @@ export class GameView {
     this.showcase.paint.color.set(color);
   }
 
-  render(dt, match, ballCam, frozen) {
+  render(dt, match, ballCam, frozen, preview) {
     const width = this.canvas.clientWidth, height = this.canvas.clientHeight;
     const resized = width !== this.width || height !== this.height;
     if (frozen && this.frozen && !resized) return;
@@ -405,14 +453,28 @@ export class GameView {
       this.width = width;
       this.height = height;
       this.renderer.setSize(width, height, false);
-      for (const camera of [this.camera, this.menuCamera]) {
+      for (const camera of [this.camera, this.menuCamera, this.effectCamera]) {
         camera.aspect = width / Math.max(1, height);
         camera.updateProjectionMatrix();
       }
     }
     this.time += dt;
+    this.goalBurst.update(dt);
+    if (preview) {
+      const wasVisible = [];
+      const hide = [...this.cars.map(car => car.root), this.ball, this.ring, ...this.shadows];
+      for (const mesh of hide) {
+        wasVisible.push(mesh.visible);
+        mesh.visible = false;
+      }
+      this.effectCamera.position.set(-2, 8.6, field.z - (width < 620 ? 51 : 31));
+      this.effectCamera.lookAt(0, 5.2, field.z);
+      this.renderer.render(this.arena, this.effectCamera);
+      hide.forEach((mesh, i) => { mesh.visible = wasVisible[i]; });
+      return;
+    }
     if (!match) {
-      const angle = .62 + Math.sin(this.time * .26) * .17;
+      const angle = .46 + Math.sin(this.time * .26) * .14;
       this.menuCamera.position.set(Math.sin(angle) * 13.9, 5.15, Math.cos(angle) * 13.9);
       this.menuCamera.lookAt(0, .88, 0);
       const short = width <= 650;
@@ -432,12 +494,13 @@ export class GameView {
     const bodies = [...this.cars.map(car => car.root), this.ball];
     this.shadows.forEach((shadow, i) => {
       const p = bodies[i].position;
-      shadow.visible = Math.abs(p.x) < 35.8 && Math.abs(p.z) < 55.8;
+      shadow.visible = Math.abs(p.x) < field.x - field.ramp - .2 && Math.abs(p.z) < field.z - field.ramp - .2;
       shadow.position.set(p.x, .03, p.z);
       shadow.material.uniforms.opacity.value = .65 / (1 + p.y * .32);
     });
     this.ring.position.set(this.ball.position.x, .045, this.ball.position.z);
-    this.ring.visible = Math.abs(this.ball.position.x) < 35.5 && Math.abs(this.ball.position.z) < 55.5;
+    this.ring.visible = Math.abs(this.ball.position.x) < field.x - field.ramp - .5 &&
+      Math.abs(this.ball.position.z) < field.z - field.ramp - .5;
     this.padMeshes.forEach(({ glow, core }, i) => {
       glow.visible = core.visible = !match.pads[i].cooldown;
       core.rotation.y = this.time * 2;

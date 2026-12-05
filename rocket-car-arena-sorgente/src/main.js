@@ -2,6 +2,7 @@ import { arenaMesh, makePads } from './arena.js';
 import { initializePhysics, Match, stepTime } from './physics.js';
 import { GameView } from './scene.js';
 import { applyMatchResult, avatars, levelInfo, parseProfile, profileKey, readProfile, titles } from './profile.js';
+import { goalEffects, equippedGoalEffect, unlockedGoalEffects } from './goal-effects.js';
 import { defaultKeys, keyNames, labelForKey, readBindings } from './input.js';
 
 const $ = id => document.getElementById(id);
@@ -17,6 +18,7 @@ let keys = readBindings(localStorage);
 let view, match, bindAction, difficulty = 0, boost = false, jumping = false;
 let ballCam = false, lastKickoff = 0, showBoard = false, finished = false, paused = false;
 let accumulator = 0;
+let previewEffect, seenGoals = 0;
 
 function saveProfile() {
   localStorage.setItem(profileKey, JSON.stringify(profile));
@@ -53,6 +55,8 @@ function launch() {
   match?.dispose();
   match = new Match(difficulty, geometry);
   view.kickoffCount = 0;
+  seenGoals = 0;
+  view.goalBurst.stop();
   view.setPaint(profile.color);
   lastKickoff = match.kickoffCount;
   ballCam = boost = jumping = showBoard = finished = paused = false;
@@ -75,6 +79,7 @@ function launch() {
 function lobby() {
   match?.dispose();
   match = null;
+  view.goalBurst.stop();
   paused = false;
   held.clear();
   if (pausePanel.open) pausePanel.close();
@@ -124,7 +129,9 @@ function drawBoard() {
 function finish() {
   finished = true;
   const result = applyMatchResult(profile, match.score, match.stats[0]);
+  const previousLevel = levelInfo(profile.xp).level;
   profile = result.profile;
+  const newEffects = unlockedGoalEffects(levelInfo(profile.xp).level).filter(effect => effect.level > previousLevel);
   try {
     saveProfile();
   } catch {
@@ -136,6 +143,8 @@ function finish() {
     '★ MVP · ' + (player.pts > cpu.pts ? profile.name : 'CPU');
   const warning = $('scoreboard-hint').textContent.startsWith('Salvataggio') ? ' · Salvataggio locale non disponibile' : '';
   $('scoreboard-hint').textContent = match.score.join(' – ') + ' · +' + result.xp + ' XP' + warning;
+  const unlocks = newEffects.map(effect => effect.name).join(', ');
+  if (unlocks) $('scoreboard-hint').textContent += ' · Esplosioni sbloccate: ' + unlocks;
   $('result-actions').hidden = false;
   showBoard = true;
   board.hidden = false;
@@ -166,6 +175,84 @@ function settings() {
   };
 }
 
+function startGoalPreview(effect) {
+  previewEffect = effect;
+  panel.close();
+  $('lobby').hidden = true;
+  $('goal-preview-title').textContent = effect.name;
+  $('goal-preview-description').textContent = effect.description;
+  $('goal-preview').hidden = false;
+  $('replay-goal-effect').focus();
+  view.goalBurst.start(effect);
+}
+
+function closeGoalPreview() {
+  previewEffect = null;
+  $('goal-preview').hidden = true;
+  $('lobby').hidden = false;
+  view.goalBurst.stop();
+  openPanel('rewards');
+}
+
+function rewardsPanel() {
+  const { level } = levelInfo(profile.xp);
+  const equipped = equippedGoalEffect(profile.goalEffect, level);
+  panelBody.innerHTML = '<h3>Esplosioni gol</h3><p class="note">Guarda le anteprime e scegli se equipaggiare un effetto.</p>' +
+    '<button id="no-goal-effect"></button><div class="goal-rewards"></div>' +
+    '<h3>Titoli giocatore</h3><ul class="reward-list"></ul>';
+  const none = $('no-goal-effect');
+  none.textContent = equipped ? 'Nessuna esplosione' : 'Nessuna esplosione · selezionata';
+  none.setAttribute('aria-pressed', String(!equipped));
+  none.onclick = () => {
+    delete profile.goalEffect;
+    saveProfile();
+    rewardsPanel();
+    $('no-goal-effect').focus();
+  };
+  const grid = panelBody.querySelector('.goal-rewards');
+  const list = panelBody.querySelector('ul');
+
+  for (const effect of goalEffects) {
+    const row = document.createElement('article');
+    row.className = 'goal-reward';
+    const details = document.createElement('div');
+    const name = document.createElement('strong');
+    const status = document.createElement('small');
+    name.textContent = effect.name;
+    status.textContent = effect === equipped ? 'Equipaggiata' :
+      effect.level <= level ? 'Disponibile' : 'Si sblocca al livello ' + effect.level;
+    details.append(name, status);
+
+    const actions = document.createElement('div');
+    actions.className = 'goal-reward-actions';
+    const preview = document.createElement('button');
+    preview.textContent = 'Anteprima';
+    preview.setAttribute('aria-label', 'Anteprima di ' + effect.name);
+    preview.onclick = () => startGoalPreview(effect);
+    actions.append(preview);
+
+    if (effect.level <= level && effect !== equipped) {
+      const equip = document.createElement('button');
+      equip.textContent = 'Equipaggia';
+      equip.setAttribute('aria-label', 'Equipaggia ' + effect.name);
+      equip.onclick = () => {
+        profile.goalEffect = effect.id;
+        saveProfile();
+        rewardsPanel();
+        panelBody.querySelector('[aria-label="Anteprima di ' + effect.name + '"]').focus();
+      };
+      actions.append(equip);
+    }
+    row.append(details, actions);
+    grid.append(row);
+  }
+  for (const [required, title] of titles) {
+    const item = document.createElement('li');
+    item.textContent = (required <= level ? '✓ ' : '🔒 ') + 'Livello ' + required + ' · ' + title;
+    list.append(item);
+  }
+}
+
 function openPanel(section) {
   const names = { play: 'GIOCA', garage: 'GARAGE', workshop: 'OFFICINA', inventory: 'INVENTARIO',
     profile: 'PROFILO', rewards: 'RICOMPENSE', settings: 'IMPOSTAZIONI' };
@@ -192,15 +279,7 @@ function openPanel(section) {
   if (section === 'workshop') panelBody.innerHTML = '<p class="note">L’assemblaggio dell’auto speciale arriverà in un aggiornamento successivo.</p>';
   if (section === 'inventory') panelBody.innerHTML = '<p class="note">La raccolta dei pezzi arriverà con l’Officina.</p>';
   if (section === 'profile') profilePanel();
-  if (section === 'rewards') {
-    panelBody.innerHTML = '<p>Titoli giocatore</p><ul class="reward-list"></ul>';
-    const list = panelBody.querySelector('ul');
-    for (const [level, title] of titles) {
-      const item = document.createElement('li');
-      item.textContent = (level <= levelInfo(profile.xp).level ? '✓ ' : '🔒 ') + 'Livello ' + level + ' · ' + title;
-      list.append(item);
-    }
-  }
+  if (section === 'rewards') rewardsPanel();
   if (section === 'settings') settings();
   panel.showModal();
 }
@@ -268,6 +347,8 @@ pausePanel.addEventListener('cancel', event => { event.preventDefault(); toggleP
 $('leave').onclick = lobby;
 $('back').onclick = lobby;
 $('again').onclick = launch;
+$('close-goal-preview').onclick = closeGoalPreview;
+$('replay-goal-effect').onclick = () => view.goalBurst.start(previewEffect);
 
 addEventListener('keydown', event => {
   if (panel.open && bindAction) {
@@ -289,7 +370,12 @@ addEventListener('keydown', event => {
     $('key-status').textContent = label + ' · ' + labelForKey(event.code);
     return;
   }
-  if (!match || finished || !Object.values(keys).includes(event.code)) return;
+  if (previewEffect && event.code === 'Escape') {
+    event.preventDefault();
+    closeGoalPreview();
+    return;
+  }
+  if (!match || finished || match.finished || !Object.values(keys).includes(event.code)) return;
   if (paused && event.code !== keys.pause) return;
   event.preventDefault();
   if (event.repeat) return;
@@ -337,13 +423,19 @@ function frame(now) {
       }
     }
     updateHud();
-    if (match.finished) finish();
+    const total = match.score[0] + match.score[1];
+    if (total !== seenGoals) {
+      seenGoals = total;
+      const chosen = equippedGoalEffect(profile.goalEffect, levelInfo(profile.xp).level);
+      if (match.scoringTeam === 0 && chosen) view.goalBurst.start(chosen, match.scoringTeam);
+    }
+    if (match.finished && !view.goalBurst.active) finish();
     else if (showBoard && now - lastBoard > 180) {
       drawBoard();
       lastBoard = now;
     }
   }
-  view.render(delta, match, ballCam, paused || finished);
+  view.render(delta, match, ballCam, paused || finished, previewEffect);
   requestAnimationFrame(frame);
 }
 
@@ -352,6 +444,7 @@ try {
   view = new GameView($('scene'), geometry, makePads(), profile.color);
   refreshProfile();
   $('loading').hidden = true;
+  if (new URLSearchParams(location.search).has('effetti')) openPanel('rewards');
   requestAnimationFrame(frame);
 } catch (error) {
   console.error(error);

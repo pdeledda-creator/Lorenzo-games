@@ -9,6 +9,10 @@
 
 Se macOS o il browser intercettano Command destro e i tasti premuti insieme, puoi assegnare Air Roll a un tasto diverso in **Impostazioni**. La versione richiede WebGL 2 e una tastiera per giocare.
 
+### Esplosioni gol
+
+Apri **Ricompense → Esplosioni gol** e usa **Anteprima** per vedere anche gli effetti ancora bloccati. Gli effetti si sbloccano al livello indicato. Dopo lo sblocco puoi usare **Equipaggia** per i gol della tua squadra oppure scegliere **Nessuna esplosione**, l’impostazione iniziale.
+
 ### Configurazione della versione compilata
 
 `npm run build` produce i file statici in `dist/`. `npm run preview` avvia la versione compilata sullo stesso indirizzo locale. Ferma prima il server di sviluppo se occupa la porta 3000.

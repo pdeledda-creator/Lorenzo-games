@@ -17,6 +17,7 @@ function advance(match, count, input = {}) {
 
 test('la mesh contiene raccordi e le ricariche mantengono le posizioni della 0.9', () => {
   const geometry = arenaMesh();
+  assert.deepEqual([2 * field.x, 2 * field.z], [92, 136]);
   assert.ok(geometry.parts.includes('ramp'));
   assert.ok(geometry.parts.includes('upper'));
   assert.equal(geometry.parts.length * 3, geometry.indices.length);
@@ -35,7 +36,7 @@ test('macchine e pallone restano sopra il pavimento', () => withMatch(match => {
 test('le auto accelerano, entrano nella porta e restano contenute dalla rete', () => withMatch(match => {
   match.botControls = () => ({});
   const car = match.cars[0];
-  car.body.setTranslation({ x: 5, y: 1.25, z: 47 }, true);
+  car.body.setTranslation({ x: 5, y: 1.25, z: field.z - 17 }, true);
   advance(match, 440, { throttle: 1 });
   const position = car.body.translation();
   assert.ok(position.z > field.z + 4, 'l’auto entra tutta nella porta');
@@ -45,7 +46,7 @@ test('le auto accelerano, entrano nella porta e restano contenute dalla rete', (
 
 test('la carrozzeria passa dal pavimento alla parete e al soffitto, poi si stacca', () => withMatch(match => {
   const car = match.cars[0];
-  car.body.setTranslation({ x: 20, y: 1.26, z: 13 }, true);
+  car.body.setTranslation({ x: field.x - 24, y: 1.26, z: 13 }, true);
   car.body.setLinvel({ x: 29, y: 0, z: 0 }, true);
   car.forward.set(1, 0, 0);
   let rodeWall = false, rodeRoof = false, dropped = false;
@@ -61,7 +62,7 @@ test('la carrozzeria passa dal pavimento alla parete e al soffitto, poi si stacc
 
 test('il pallone risale un raccordo, raggiunge il raccordo superiore e resta contenuto', () => withMatch(match => {
   match.botControls = () => ({});
-  match.ball.setTranslation({ x: 27, y: 2.12, z: 11 }, true);
+  match.ball.setTranslation({ x: field.x - 17, y: 2.12, z: 11 }, true);
   match.ball.setLinvel({ x: 53, y: 0, z: 0 }, true);
   let maximum = 0;
   for (let i = 0; i < 450; i++) {
@@ -76,10 +77,10 @@ test('il pallone risale un raccordo, raggiunge il raccordo superiore e resta con
 
 test('i raggi della telecamera rilevano pareti, curve, soffitto e fondo della porta', () => withMatch(match => {
   const cases = [
-    [new Vector3(40, 12, 0), new Vector3(1, 0, 0), 4],
-    [new Vector3(39.8, 2, 0), new Vector3(1, 0, 0), 1.47],
+    [new Vector3(field.x - 4, 12, 0), new Vector3(1, 0, 0), 4],
+    [new Vector3(field.x - 4.2, 2, 0), new Vector3(1, 0, 0), 1.47],
     [new Vector3(0, 20, 0), new Vector3(0, 1, 0), 6],
-    [new Vector3(0, 3, 62), new Vector3(0, 0, 1), 14],
+    [new Vector3(0, 3, field.z - 2), new Vector3(0, 0, 1), 14],
   ];
   for (const [origin, direction, expected] of cases) {
     const hit = match.ray(origin, direction, 25);
@@ -148,6 +149,19 @@ test('dopo cinque minuti in parità entra in vigore il golden gol', () => withMa
   assert.deepEqual(match.score, [1, 0]);
   assert.ok(match.finished);
   assert.equal(match.stats[0].pts, 100);
+  assert.equal(match.scoringTeam, 0);
+}));
+
+test('la porta ampliata lascia passare il pallone vicino al nuovo palo e sotto la traversa', () => withMatch(match => {
+  const x = 13.6, y = 9.5, z = field.z + ballRadius + .1;
+  assert.equal(goalTeam({ x, y, z }), 0);
+  assert.equal(goalTeam({ x: 14.1, y, z }), null);
+  assert.equal(goalTeam({ x, y: 10.1, z }), null);
+  const direction = new Vector3(0, 0, 1);
+  const opening = match.ray(new Vector3(15.5, 11.5, field.z - 1), direction, 20);
+  assert.ok(opening && Math.abs(opening.timeOfImpact - 13) < .15);
+  const crossbar = match.ray(new Vector3(15.5, 12.5, field.z - 1), direction, 20);
+  assert.ok(crossbar && Math.abs(crossbar.timeOfImpact - 1) < .15);
 }));
 
 test('il timer chiude con una squadra avanti, e l’autogol non aggiunge punti prestazione', () => withMatch(match => {

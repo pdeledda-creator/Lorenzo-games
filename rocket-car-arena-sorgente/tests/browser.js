@@ -43,10 +43,27 @@ try {
   await page.keyboard.press('KeyB');
   assert.match(await page.locator('#key-status').innerText(), /· B$/);
   await page.getByRole('button', { name: 'Chiudi' }).click();
+  await page.getByRole('button', { name: 'Ricompense' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Nessuna esplosione · selezionata' }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByRole('button', { name: 'Equipaggia Buco nero' }).count(), 0);
+  await page.getByRole('button', { name: 'Anteprima di Buco nero' }).click();
+  await page.getByRole('heading', { name: 'Buco nero' }).waitFor();
+  await page.getByRole('button', { name: 'Riproduci' }).click();
+  await page.getByRole('button', { name: 'Torna alle ricompense' }).click();
+  await page.getByRole('button', { name: 'Equipaggia Onda abissale' }).click();
+  await page.locator('.goal-reward').filter({ hasText: 'Onda abissale' }).getByText('Equipaggiata').waitFor();
+  await page.getByRole('button', { name: 'Chiudi' }).click();
   await page.reload();
   await page.locator('#loading').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#badge-name').innerText(), 'Pilota test');
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('rca-keys')).boost), 'KeyB');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('rca-profile')).goalEffect), 'abyss');
+  await page.getByRole('button', { name: 'Ricompense' }).click();
+  await page.getByRole('button', { name: 'Nessuna esplosione', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Nessuna esplosione · selezionata' }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('rca-profile')).goalEffect), undefined);
+  await page.getByRole('button', { name: 'Chiudi' }).click();
+  console.log('✓ Anteprima, equipaggiamento e disattivazione delle esplosioni');
   console.log('✓ Modifiche al profilo e rimappatura persistenti');
 
   await page.locator('#play').click();

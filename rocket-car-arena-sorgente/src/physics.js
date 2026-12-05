@@ -68,7 +68,7 @@ export class Match {
   kickoff() {
     this.cars.forEach((car, index) => {
       const sign = index === 0 ? 1 : -1;
-      car.body.setTranslation({ x: 0, y: supportRadius + .025, z: -43 * sign }, true);
+      car.body.setTranslation({ x: 0, y: supportRadius + .025, z: -(field.z - 21) * sign }, true);
       car.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       car.forward.set(0, 0, sign);
       car.up.copy(up);
@@ -298,6 +298,7 @@ export class Match {
     const team = goalTeam(this.ball.translation());
     if (team !== null) {
       this.score[team]++;
+      this.scoringTeam = team;
       if (this.lastTouch === team) {
         this.stats[team].goals++;
         this.stats[team].pts += 100;

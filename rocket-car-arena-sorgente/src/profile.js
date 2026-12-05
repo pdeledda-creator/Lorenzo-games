@@ -1,3 +1,5 @@
+import { equippedGoalEffect } from './goal-effects.js';
+
 export const profileKey = 'rca-profile';
 export const avatars = ['🐉', '🐺', '🤖', '🐆', '⚡'];
 export const titles = [[1,'Esordiente'], [5,'Pilota rookie'], [10,'Attaccante'], [20,'Pilota esperto'],
@@ -31,6 +33,8 @@ export function parseProfile(value) {
     if (typeof data[key] === 'string' && /^#[0-9a-f]{6}$/i.test(data[key])) profile[key] = data[key];
   }
   if (titles.some(([level, title]) => title === data.title && level <= levelInfo(profile.xp).level)) profile.title = data.title;
+  const effect = equippedGoalEffect(data.goalEffect, levelInfo(profile.xp).level);
+  if (effect) profile.goalEffect = effect.id;
   return profile;
 }
 

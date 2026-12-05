@@ -70,6 +70,33 @@ function loft(parent, sections, material) {
   return part;
 }
 
+function thunderNose(root, paint, carbon, graphite, silver, headlight) {
+  // The intake and lights sit ahead of the low bodywork, inside its outer width.
+  box(root, 2.58, .12, .48, carbon, 0, -.54, 2.43);
+  box(root, 2.08, .27, .12, graphite, 0, -.33, 2.66, .05);
+  box(root, 1.94, .19, .035, carbon, 0, -.33, 2.728, .014);
+  for (const y of [-.375, -.29]) {
+    box(root, 1.81, .019, .025, silver, 0, y, 2.751, .008);
+  }
+  for (const side of [-1, 1]) {
+    const lamp = new T.Group();
+    root.add(lamp);
+    lamp.position.set(side * .99, -.069, 2.59);
+    lamp.rotation.y = side * .24;
+    const housing = mesh(lamp, new T.CylinderGeometry(.243, .256, .19, 32), carbon);
+    housing.rotation.x = Math.PI / 2;
+    mesh(lamp, new T.TorusGeometry(.221, .017, 8, 36), silver, 0, 0, .103);
+    const lens = mesh(lamp, new T.SphereGeometry(.203, 32, 16), headlight, 0, 0, .102);
+    lens.scale.z = .56;
+    box(root, .49, .19, .38, paint, side * 1.12, -.44, 2.45).rotation.y = side * .27;
+
+    box(root, .25, .040, .41, graphite, side * .61, .236, 1.66, .017).rotation.x = .18;
+    for (const z of [1.53, 1.65, 1.77]) {
+      box(root, .18, .017, .026, silver, side * .61, .266 - (z - 1.53) * .18, z, .006);
+    }
+  }
+}
+
 export function makeCar(color, inferno = false) {
   const root = new T.Group();
   const paint = new T.MeshPhysicalMaterial({
@@ -88,35 +115,52 @@ export function makeCar(color, inferno = false) {
   const shell = loft(root, [
     [-2.62, 1.11, -.51, .00, .78], [-2.35, 1.40, -.53, .27, .88],
     [-1.57, 1.61, -.52, .47, .77], [-.72, 1.43, -.51, .41, .96],
-    [.62, 1.40, -.51, .39, .91], [1.50, 1.62, -.55, .28, .72],
-    [2.26, 1.47, -.57, .05, .86], [2.63, 1.12, -.46, -.09, .79],
+    [.62, 1.40, -.51, .39, .91],
+    ...(inferno ? [[1.50, 1.62, -.55, .28, .72], [2.26, 1.47, -.57, .05, .86],
+      [2.63, 1.12, -.46, -.09, .79]] : [[1.34, 1.58, -.53, .32, .76],
+      [1.82, 1.60, -.54, .215, .72], [2.30, 1.43, -.52, .055, .80],
+      [2.65, 1.13, -.48, -.10, .84]]),
   ], paint);
   shell.receiveShadow = true;
 
-  const roof = inferno ? .85 : 1.03;
+  const roof = inferno ? .85 : .94;
   loft(root, [[-1.53, .93, .26, .40, .78], [-.81, 1.06, .30, roof, .84],
     [.20, .99, .32, roof - .04, .84], [1.20, .90, .28, .37, .88]], glass);
-  loft(root, [[-.86, .86, roof - .08, roof + .01, .85],
-    [-.72, .91, roof - .06, roof + .07, .90], [.10, .87, roof - .09, roof + .05, .91],
-    [.28, .81, roof - .10, roof - .02, .87]], paint);
-  box(root, 2.61, .19, .40, carbon, 0, -.54, 2.31);
-  box(root, 1.39, .19, .11, graphite, 0, -.34, 2.60);
-  for (let j = 0; j < 7; j++) box(root, .035, .13, .045, chrome, (j - 3) * .18, -.35, 2.667, .01);
+  const roofPanels = inferno ? [
+    [-.86, .86, roof - .08, roof + .01, .85],
+    [-.72, .91, roof - .06, roof + .07, .90],
+    [.10, .87, roof - .09, roof + .05, .91],
+    [.28, .81, roof - .10, roof - .02, .87],
+  ] : [
+    [-.91, .85, roof - .10, roof - .032, .84],
+    [-.72, .94, roof - .07, roof + .035, .88],
+    [-.24, .93, roof - .055, roof + .050, .92],
+    [.10, .88, roof - .080, roof + .018, .89],
+    [.31, .82, roof - .13, roof - .070, .87],
+  ];
+  loft(root, roofPanels, paint);
+  if (inferno) {
+    box(root, 2.61, .19, .40, carbon, 0, -.54, 2.31);
+    box(root, 1.39, .19, .11, graphite, 0, -.34, 2.60);
+    for (let j = 0; j < 7; j++) box(root, .035, .13, .045, chrome, (j - 3) * .18, -.35, 2.667, .01);
+  } else {
+    thunderNose(root, paint, carbon, graphite, silver, headlight);
+  }
   box(root, 2.56, .26, .43, carbon, 0, -.43, -2.40);
   box(root, .57, .17, .05, silver, 0, -.25, -2.65);
-  box(root, inferno ? 2.92 : 2.77, .12, .48, paint, 0, inferno ? .65 : .88, -2.34);
-  box(root, 2.48, .045, .32, carbon, 0, inferno ? .73 : .96, -2.38);
+  const wing = inferno ? .65 : .77;
+  box(root, inferno ? 2.92 : 2.77, .12, .48, paint, 0, wing, -2.34);
+  box(root, 2.48, .045, .32, carbon, 0, wing + .08, -2.38);
   for (const side of [-1, 1]) {
-    const wing = inferno ? .65 : .88;
     box(root, .14, wing - .04, .27, graphite, side * .81, wing * .50, -2.32).rotation.x = -.20;
     box(root, .10, .29, .55, graphite, side * 1.39, wing, -2.34);
-    box(root, .64, .16, .10, headlight, side * .86, -.15, 2.51).rotation.y = side * -.22;
+    if (inferno) box(root, .64, .16, .10, headlight, side * .86, -.15, 2.51).rotation.y = side * -.22;
     box(root, .53, .12, .08, taillight, side * .80, .02, -2.59);
     box(root, .43, .04, .07, accent, side * .78, -.30, -2.64);
     box(root, .15, .16, 1.46, carbon, side * 1.39, -.36, -.02);
     box(root, .045, .06, 1.23, accent, side * 1.468, -.27, -.04, .015);
     box(root, .31, .15, .38, graphite, side * 1.17, .50, .40);
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; inferno && j < 3; j++) {
       box(root, .14, .035, .48, carbon, side * (.28 + j * .21), .34 - j * .023, 1.33).rotation.x = .18;
     }
   }

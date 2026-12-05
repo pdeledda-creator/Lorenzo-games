@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyMatchResult, levelInfo, parseProfile, readProfile } from '../src/profile.js';
+import { equippedGoalEffect, goalEffects, unlockedGoalEffects } from '../src/goal-effects.js';
 import { defaultKeys, readBindings } from '../src/input.js';
 
 test('la Alpha 1.0 recupera integralmente un profilo valido della 0.9', () => {
@@ -38,4 +39,17 @@ test('i comandi personalizzati restano univoci', () => {
   const storage = data => ({ getItem: () => JSON.stringify(data) });
   assert.deepEqual(readBindings(storage({ ...defaultKeys, jump: 'KeyJ' })).jump, 'KeyJ');
   assert.deepEqual(readBindings(storage({ ...defaultKeys, jump: defaultKeys.boost })), defaultKeys);
+});
+
+test('le esplosioni si sbloccano al livello previsto e il profilo conserva solo la scelta valida', () => {
+  for (const effect of goalEffects) {
+    assert.ok(unlockedGoalEffects(effect.level).includes(effect));
+    assert.ok(!unlockedGoalEffects(effect.level - 1).includes(effect));
+  }
+  assert.equal(equippedGoalEffect(undefined, 1), null);
+  assert.equal(equippedGoalEffect('abyss', 4), null);
+  assert.equal(equippedGoalEffect('abyss', 5).id, 'abyss');
+  assert.equal(parseProfile('{"xp":2000,"goalEffect":"abyss"}').goalEffect, 'abyss');
+  assert.equal(parseProfile('{"xp":1999,"goalEffect":"abyss"}').goalEffect, undefined);
+  assert.equal(parseProfile('{"xp":2000,"goalEffect":"unknown"}').goalEffect, undefined);
 });
