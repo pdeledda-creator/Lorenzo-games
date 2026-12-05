@@ -1,0 +1,112 @@
+# Rocket Car Arena — specifiche
+
+## Identità e tecnologia
+
+Rocket Car Arena è un gioco di calcio con auto, giocabile nel browser. Ambientazioni, carrozzerie e progressione sono originali. La Alpha 0.9 usava Canvas 2D con proiezione manuale e collisioni artigianali. Il file originale integrale è conservato in `original/rocket_car_arena_v09.html`.
+
+La Alpha 1.0 usa Three.js per modelli, materiali, luci e telecamera. Rapier 3D (WebAssembly) simula corpi rigidi, contatti e rotazione del pallone a 120 passi al secondo. Vite avvia e impacchetta il progetto. La grafica e le collisioni condividono la geometria del campo. I profili mantengono il formato e la chiave `rca-profile`. I comandi si salvano separatamente.
+
+## Partita
+
+- Visuale 3D in terza persona dietro l’auto. Car Cam segue la direzione dell’auto e Ball Cam inquadra il gioco verso il pallone. La telecamera si accorcia in prossimità delle superfici.
+- Campo con angoli arrotondati. Raccordi continui tra pavimento, pareti e soffitto, percorribili anche dal pallone. Le auto possono guidare sulle pareti e avanzare sul soffitto per un breve periodo prima di cadere.
+- Porte larghe e profonde, percorribili in auto. Un gol vale quando il pallone ha superato completamente la linea all’interno della porta.
+- Collisioni tra tutte le auto e con il pallone. Turbo con ricariche sul campo, salto, doppio salto, flip direzionali e Air Roll.
+- Partite da 5 minuti di gioco, seguite da supplementari a golden gol in caso di parità.
+- Modalità previste: 1v1, 2v2, 3v3, 4v4, allenamento libero e partita personalizzata. Gli altri giocatori sono inizialmente controllati dal computer. Multiplayer in una fase successiva. Nessun torneo.
+- Difficoltà disponibili dall’inizio: STARTER, ROOKIE, PRO, ELITE e GOD. Crescono velocità di risposta, anticipazione, precisione, uso del turbo e dei salti.
+
+## Comandi predefiniti e personalizzazione
+
+| Azione | Tasto |
+| --- | --- |
+| Accelerare, retromarcia e sterzare | Frecce |
+| Attivare o disattivare il turbo | Shift destro |
+| Saltare e fare il doppio salto | Option destro |
+| Flip direzionale | Option destro con una o più frecce al secondo salto |
+| Air Roll | Tieni premuto Command destro in aria |
+| Passare da Car Cam a Ball Cam e viceversa | L |
+| Mettere in pausa o riprendere | Spazio |
+| Aprire o chiudere il tabellone | TAB |
+
+Tutti i tasti sono personalizzabili. Un tasto già assegnato scambia i due comandi, per mantenere una configurazione utilizzabile. Le scorciatoie di sistema di macOS possono avere precedenza sulle combinazioni con Command.
+
+## Arene
+
+Tutte sbloccate all’inizio e selezionate casualmente a ogni nuova partita quando il catalogo sarà completo. Geometria, porte e posizioni delle ricariche sono identiche. Cambia soltanto l’ambientazione esterna.
+
+| Arena | Ambientazione |
+| --- | --- |
+| Dark Galaxy | Pianeta alieno |
+| Atlantis | Fondale oceanico |
+| Sky District | Città sopra le nuvole |
+| Pirate Bay | Isola dei pirati |
+| Jurassic Valley | Giungla con dinosauri |
+| Ocean Carrier | Portaerei |
+| Viking Land | Villaggio vichingo |
+| Dragon Kingdom | Regno medievale con draghi |
+| Gladiator City | Antica Roma |
+| Robot Valley | Vallata con giganteschi robot |
+
+## Garage e officina
+
+Dieci auto normali con carrozzerie originali, dettagli, ruote realistiche, fari, spoiler, riflessi e animazioni. Si sbloccano salendo di livello. La colonna dei riferimenti indica la direzione stilistica, con forme, dettagli e asset originali.
+
+| Modello originale | Riferimento |
+| --- | --- |
+| Thunder | Octane |
+| Vortex | Fennec |
+| Inferno | Dominus |
+| Titan | Merc |
+| Falcon | Jäger |
+| Scorpion | Mantis |
+| Diablo | Lamborghini Huracán |
+| Storm | Nissan Skyline |
+| Velocity | McLaren 570S |
+| Panther | Porsche Macan |
+
+Ogni 10 livelli si ottiene un pezzo casuale per la propria auto speciale. Sono possibili doppioni. L’auto speciale diventa disponibile quando sono presenti tutti i pezzi necessari. Le soglie delle singole auto e la ricetta dell’auto speciale verranno definite quando si svilupperanno Garage e Officina.
+
+## Punti prestazione e risultati
+
+| Evento | Punti |
+| --- | ---: |
+| Gol | 100 |
+| Parata | 50 |
+| Assist | 50 |
+| Tiro in porta | 10 |
+| Tocco del pallone | 2 |
+| Autogol | 0 |
+
+Nessun bonus per gol aerei, gol dalla distanza o parate speciali. A fine partita, il giocatore con più punti prestazione riceve il titolo MVP. In caso di parità, la Alpha 1.0 mostra “MVP a pari merito”, come la 0.9. Punti prestazione, XP e punteggio sono grandezze distinte. Gli assist entreranno con le partite a squadre.
+
+## Esperienza e livelli
+
+100 livelli, con difficoltà progressiva. Vittoria 400 XP, sconfitta 150 XP, abbandono e allenamento libero 0 XP. Nessun limite giornaliero alle partite.
+
+| Livello da raggiungere | XP necessari dal livello precedente |
+| --- | ---: |
+| 2–5 | 500 |
+| 6–10 | 1.000 |
+| 11–20 | 2.500 |
+| 21–30 | 4.000 |
+| 31–40 | 6.000 |
+| 41–50 | 8.000 |
+| 51–60 | 10.000 |
+| 61–70 | 12.500 |
+| 71–80 | 15.000 |
+| 81–90 | 20.000 |
+| 91–99 | 25.000 |
+| 100 | 50.000 |
+
+## Lobby e personalizzazione
+
+- Menu a sinistra e modello 3D dell’auto equipaggiata a destra. Sezioni Play (Gioca), Garage, Officina, Inventario, Profilo, Ricompense e Impostazioni.
+- In partita, comandi in basso a sinistra, barra del turbo con percentuale in basso a destra, punteggio e timer in alto al centro, pausa in alto a destra e tabellone tramite TAB.
+- Colori, vernici, ruote, adesivi, effetti del turbo, scie ed esplosioni dei gol.
+- Profilo con nickname, avatar, banner e titoli. Titoli sbloccabili attraverso livelli e obiettivi speciali. Salvataggio dei progressi.
+- Nessun acquisto con denaro reale.
+
+## Perimetro della Alpha 1.0
+
+Motore grafico 3D, Thunder e Inferno dettagliate, pallone con pannelli e rotazione fisica, campo condiviso tra grafica e simulazione, curve percorribili, guida su pareti e soffitto, collisioni, salti, flip, telecamera con anti-attraversamento e 1v1 con cinque difficoltà. L’arena disponibile è Dark Galaxy. Thunder è pilotabile e Inferno è l’auto della CPU. La lobby mantiene i progressi, le modifiche al profilo, i titoli di livello e la vernice. Officina e Inventario sono voci della lobby in attesa dei sistemi completi.

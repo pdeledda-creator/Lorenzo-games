@@ -1,0 +1,166 @@
+import { before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Vector3 } from 'three';
+import { field, ballRadius, goalTeam, makePads, arenaMesh } from '../src/arena.js';
+import { initializePhysics, Match } from '../src/physics.js';
+
+before(initializePhysics);
+
+function withMatch(run, difficulty = 0) {
+  const match = new Match(difficulty);
+  try { run(match); } finally { match.dispose(); }
+}
+
+function advance(match, count, input = {}) {
+  for (let i = 0; i < count; i++) match.step(input);
+}
+
+test('la mesh contiene raccordi e le ricariche mantengono le posizioni della 0.9', () => {
+  const geometry = arenaMesh();
+  assert.ok(geometry.parts.includes('ramp'));
+  assert.ok(geometry.parts.includes('upper'));
+  assert.equal(geometry.parts.length * 3, geometry.indices.length);
+  assert.equal(makePads().length, 34);
+  assert.equal(makePads().filter(p => p.big).length, 6);
+  assert.ok(makePads().some(p => p.x === -36 && p.z === 38 * 1.30));
+});
+
+test('macchine e pallone restano sopra il pavimento', () => withMatch(match => {
+  match.botControls = () => ({});
+  advance(match, 180);
+  assert.ok(match.cars.every(car => car.body.translation().y > 1.15));
+  assert.ok(Math.abs(match.ball.translation().y - ballRadius) < .06);
+}));
+
+test('le auto accelerano, entrano nella porta e restano contenute dalla rete', () => withMatch(match => {
+  match.botControls = () => ({});
+  const car = match.cars[0];
+  car.body.setTranslation({ x: 5, y: 1.25, z: 47 }, true);
+  advance(match, 440, { throttle: 1 });
+  const position = car.body.translation();
+  assert.ok(position.z > field.z + 4, 'l’auto entra tutta nella porta');
+  assert.ok(position.z < field.z + field.goalDepth, 'il fondo della porta ferma l’auto');
+  assert.ok(position.y > 1.15, 'il pavimento continua dentro la porta');
+}));
+
+test('la carrozzeria passa dal pavimento alla parete e al soffitto, poi si stacca', () => withMatch(match => {
+  const car = match.cars[0];
+  car.body.setTranslation({ x: 20, y: 1.26, z: 13 }, true);
+  car.body.setLinvel({ x: 29, y: 0, z: 0 }, true);
+  car.forward.set(1, 0, 0);
+  let rodeWall = false, rodeRoof = false, dropped = false;
+  for (let i = 0; i < 360; i++) {
+    match.step({ throttle: 1, boost: i < 125 });
+    const p = car.body.translation();
+    rodeWall ||= car.grounded && p.y > 9 && p.y < 17 && car.up.x < -.88;
+    rodeRoof ||= car.grounded && p.y > field.height - 1.6 && car.up.y < -.9;
+    dropped ||= rodeRoof && !car.grounded && p.y < field.height - 3;
+  }
+  assert.ok(rodeWall && rodeRoof && dropped);
+}));
+
+test('il pallone risale un raccordo, raggiunge il raccordo superiore e resta contenuto', () => withMatch(match => {
+  match.botControls = () => ({});
+  match.ball.setTranslation({ x: 27, y: 2.12, z: 11 }, true);
+  match.ball.setLinvel({ x: 53, y: 0, z: 0 }, true);
+  let maximum = 0;
+  for (let i = 0; i < 450; i++) {
+    match.step();
+    const p = match.ball.translation();
+    maximum = Math.max(maximum, p.y);
+    assert.ok(p.x < field.x - ballRadius + .15);
+    assert.ok(p.y < field.height - ballRadius + .24 && p.y > ballRadius - .22);
+  }
+  assert.ok(maximum > field.height - field.ramp + 2);
+}));
+
+test('i raggi della telecamera rilevano pareti, curve, soffitto e fondo della porta', () => withMatch(match => {
+  const cases = [
+    [new Vector3(40, 12, 0), new Vector3(1, 0, 0), 4],
+    [new Vector3(39.8, 2, 0), new Vector3(1, 0, 0), 1.47],
+    [new Vector3(0, 20, 0), new Vector3(0, 1, 0), 6],
+    [new Vector3(0, 3, 62), new Vector3(0, 0, 1), 14],
+  ];
+  for (const [origin, direction, expected] of cases) {
+    const hit = match.ray(origin, direction, 25);
+    assert.ok(hit && Math.abs(hit.timeOfImpact - expected) < .15);
+  }
+}));
+
+test('salto, doppio salto, flip laterale e Air Roll', () => withMatch(match => {
+  const car = match.cars[0];
+  advance(match, 20);
+  match.step({ jump: true });
+  assert.equal(car.jumps, 1);
+  assert.ok(car.body.linvel().y > 10);
+  advance(match, 24);
+  match.step({ jump: true, steer: 1, roll: true });
+  assert.equal(car.jumps, 2);
+  assert.ok(car.flip && car.roll > 0 && car.body.linvel().x > 14);
+  advance(match, 4);
+  match.step({ jump: true });
+  assert.equal(car.jumps, 2);
+  advance(match, 290);
+  assert.equal(car.jumps, 0);
+  match.step({ jump: true });
+  advance(match, 32);
+  const oldVelocity = car.body.linvel().y;
+  match.step({ jump: true });
+  assert.ok(car.jumps === 2 && car.flip === null && car.body.linvel().y > oldVelocity + 2);
+}));
+
+test('il turbo si consuma e una ricarica grande riempie il serbatoio', () => withMatch(match => {
+  const car = match.cars[0];
+  const initial = car.boost;
+  advance(match, 30, { boost: true, throttle: 1 });
+  assert.ok(car.boost < initial - 6);
+  const pad = match.pads.find(p => p.big && p.z === 0);
+  car.body.setTranslation({ x: pad.x, y: 1.25, z: pad.z }, true);
+  match.step();
+  assert.equal(car.boost, 100);
+  assert.ok(pad.cooldown > 9);
+}));
+
+test('le auto collidono tra loro e i contatti con il pallone assegnano due punti', () => withMatch(match => {
+  match.botControls = () => ({ throttle: 1 });
+  const [car, cpu] = match.cars;
+  car.body.setTranslation({ x: 7, y: 1.25, z: -6 }, true);
+  cpu.body.setTranslation({ x: 7, y: 1.25, z: 6 }, true);
+  advance(match, 120, { throttle: 1 });
+  assert.ok(car.body.translation().z < cpu.body.translation().z - 2);
+  assert.ok(Math.abs(car.body.linvel().z) < 3);
+  match.kickoff();
+  match.botControls = () => ({});
+  car.body.setTranslation({ x: 0, y: 1.25, z: -8 }, true);
+  advance(match, 78, { throttle: 1, boost: true });
+  assert.ok(match.stats[0].touches >= 1);
+  assert.ok(match.stats[0].pts >= 2 && match.ball.linvel().z > 4);
+}));
+
+test('dopo cinque minuti in parità entra in vigore il golden gol', () => withMatch(match => {
+  match.ticks = 35999;
+  match.step();
+  assert.equal(match.clock, 0);
+  assert.ok(!match.finished);
+  match.lastTouch = 0;
+  match.ball.setTranslation({ x: 0, y: 3, z: field.z + ballRadius + .4 }, true);
+  match.step();
+  assert.deepEqual(match.score, [1, 0]);
+  assert.ok(match.finished);
+  assert.equal(match.stats[0].pts, 100);
+}));
+
+test('il timer chiude con una squadra avanti, e l’autogol non aggiunge punti prestazione', () => withMatch(match => {
+  assert.equal(goalTeam({ x: 0, y: 3, z: field.z + .1 }), null);
+  assert.equal(goalTeam({ x: field.goalWidth, y: 3, z: field.z + 3 }), null);
+  match.lastTouch = 1;
+  match.ball.setTranslation({ x: 0, y: 3, z: field.z + ballRadius + .4 }, true);
+  match.step();
+  assert.deepEqual(match.score, [1, 0]);
+  assert.deepEqual(match.stats.map(s => s.pts), [0, 0]);
+  advance(match, 205);
+  assert.equal(match.kickoffCount, 2);
+  match.ticks = 35999;
+  match.step();
+  assert.ok(match.finished);
+}));

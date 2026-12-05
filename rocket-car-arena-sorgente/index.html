@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101829">
+  <link rel="icon" href="data:,">
+  <title>Rocket Car Arena · Alpha 1.0</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="Scena 3D di Rocket Car Arena"></canvas>
+  <main id="lobby">
+    <div class="lobby-shade"></div>
+    <div class="lobby-layout">
+      <header class="brand">
+        <p class="edition"><i></i> ALPHA 1.0</p>
+        <h1>ROCKET<br><em>CAR ARENA</em></h1>
+      </header>
+      <nav class="navigation" aria-label="Menu principale">
+        <button id="play" class="primary"><span>GIOCA <small>1v1</small></span><i aria-hidden="true">→</i></button>
+        <button data-panel="garage">Garage <i aria-hidden="true">→</i></button>
+        <button data-panel="workshop">Officina <i aria-hidden="true">→</i></button>
+        <button data-panel="inventory">Inventario <i aria-hidden="true">→</i></button>
+        <button data-panel="profile">Profilo <i aria-hidden="true">→</i></button>
+        <button data-panel="rewards">Ricompense <i aria-hidden="true">→</i></button>
+        <button data-panel="settings">Impostazioni <i aria-hidden="true">→</i></button>
+      </nav>
+      <div class="progress-label"><strong id="level"></strong><span id="xp"></span></div>
+      <progress id="progress" value="0" max="100" aria-label="Esperienza per il prossimo livello"></progress>
+    </div>
+    <button id="profile-badge" data-panel="profile">
+      <span id="badge-avatar"></span>
+      <span><strong id="badge-name"></strong><small id="badge-title"></small></span>
+    </button>
+    <div class="car-id">
+      <span>AUTO EQUIPAGGIATA</span>
+      <strong>THUNDER</strong>
+    </div>
+  </main>
+
+  <section id="match-ui" aria-label="Partita" hidden>
+    <div class="score" aria-label="Risultato">
+      <strong id="blue-score" aria-label="Squadra blu">0</strong>
+      <time id="clock">5:00</time>
+      <strong id="orange-score" aria-label="Squadra arancione">0</strong>
+      <small id="arena-name">Dark Galaxy</small>
+    </div>
+    <button id="pause" aria-label="Pausa"></button>
+    <div id="notice" role="status"></div>
+    <aside class="controls"><strong id="camera-mode">CAR CAM</strong><span id="control-guide"></span></aside>
+    <aside class="boost"><div><strong>TURBO</strong><span><b id="boost-count">33</b>%</span></div>
+      <meter id="boost-meter" min="0" max="100" value="33" aria-label="Turbo"></meter>
+    </aside>
+  </section>
+
+  <dialog id="panel" aria-labelledby="panel-title">
+    <header><h2 id="panel-title"></h2><button id="close-panel" aria-label="Chiudi">×</button></header>
+    <div id="panel-body"></div>
+  </dialog>
+  <dialog id="pause-panel" aria-labelledby="pause-title">
+    <header><h2 id="pause-title">PAUSA</h2></header>
+    <div class="actions"><button id="resume" class="primary">Riprendi</button><button id="leave">Torna alla lobby</button></div>
+    <p class="note">Se abbandoni la partita, ricevi 0 XP.</p>
+  </dialog>
+  <section id="scoreboard" aria-labelledby="scoreboard-title" hidden>
+    <h2 id="scoreboard-title">TABELLONE</h2>
+    <div class="score-scroll"><table>
+      <thead><tr><th>Giocatore</th><th>Punti</th><th>Gol</th><th>Parate</th><th>Tiri</th><th>Tocchi</th></tr></thead>
+      <tbody><tr id="team-0"></tr><tr id="team-1"></tr></tbody>
+    </table></div>
+    <p id="mvp"></p>
+    <p id="scoreboard-hint" class="note"></p>
+    <div id="result-actions" class="actions" hidden><button id="again" class="primary">Rigioca</button><button id="back">Lobby</button></div>
+  </section>
+
+  <div id="loading" role="status">Caricamento della scena 3D…</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

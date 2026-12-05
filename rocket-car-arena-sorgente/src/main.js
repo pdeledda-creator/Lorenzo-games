@@ -1,0 +1,359 @@
+import { arenaMesh, makePads } from './arena.js';
+import { initializePhysics, Match, stepTime } from './physics.js';
+import { GameView } from './scene.js';
+import { applyMatchResult, avatars, levelInfo, parseProfile, profileKey, readProfile, titles } from './profile.js';
+import { defaultKeys, keyNames, labelForKey, readBindings } from './input.js';
+
+const $ = id => document.getElementById(id);
+const panel = $('panel'), panelBody = $('panel-body');
+const pausePanel = $('pause-panel');
+const board = $('scoreboard');
+const held = new Set();
+const geometry = arenaMesh();
+const difficultyNames = ['STARTER', 'ROOKIE', 'PRO', 'ELITE', 'GOD'];
+const formatNumber = new Intl.NumberFormat('it-IT');
+let profile = readProfile(localStorage);
+let keys = readBindings(localStorage);
+let view, match, bindAction, difficulty = 0, boost = false, jumping = false;
+let ballCam = false, lastKickoff = 0, showBoard = false, finished = false, paused = false;
+let accumulator = 0;
+
+function saveProfile() {
+  localStorage.setItem(profileKey, JSON.stringify(profile));
+}
+
+function saveBindings() {
+  localStorage.setItem('rca-keys', JSON.stringify(keys));
+}
+
+function refreshProfile() {
+  const { level, xp, required } = levelInfo(profile.xp);
+  $('badge-avatar').textContent = profile.avatar;
+  $('badge-avatar').style.background = profile.banner;
+  $('badge-name').textContent = profile.name;
+  $('badge-title').textContent = profile.title;
+  $('level').textContent = 'LIVELLO ' + level;
+  $('xp').textContent = required ? formatNumber.format(xp) + ' / ' + formatNumber.format(required) + ' XP' : 'LIVELLO MASSIMO';
+  $('progress').value = required ? xp / required * 100 : 100;
+}
+
+function refreshGuide() {
+  const k = action => labelForKey(keys[action]);
+  $('control-guide').replaceChildren(
+    document.createTextNode([k('forward'), k('reverse'), k('left'), k('right')].join(' ') + ' Guida · ' + k('boost') + ' Turbo'),
+    document.createElement('br'),
+    document.createTextNode(k('jump') + ' Salto / Flip · ' + k('roll') + ' Air Roll'),
+    document.createElement('br'),
+    document.createTextNode(k('camera') + ' Visuale · ' + k('board') + ' Statistiche · ' + k('pause') + ' Pausa'),
+  );
+}
+
+function launch() {
+  if (!view) return;
+  match?.dispose();
+  match = new Match(difficulty, geometry);
+  view.kickoffCount = 0;
+  view.setPaint(profile.color);
+  lastKickoff = match.kickoffCount;
+  ballCam = boost = jumping = showBoard = finished = paused = false;
+  held.clear();
+  accumulator = 0;
+  if (panel.open) panel.close();
+  if (pausePanel.open) pausePanel.close();
+  document.activeElement?.blur();
+  $('lobby').hidden = true;
+  $('match-ui').hidden = false;
+  board.hidden = true;
+  $('result-actions').hidden = true;
+  $('scoreboard-title').textContent = 'TABELLONE';
+  $('mvp').textContent = '';
+  $('scoreboard-hint').textContent = 'Premi ' + labelForKey(keys.board) + ' per chiudere.';
+  refreshGuide();
+  updateHud();
+}
+
+function lobby() {
+  match?.dispose();
+  match = null;
+  paused = false;
+  held.clear();
+  if (pausePanel.open) pausePanel.close();
+  $('match-ui').hidden = true;
+  $('lobby').hidden = false;
+  board.hidden = true;
+  refreshProfile();
+}
+
+function togglePause() {
+  if (!match || finished || match.finished) return;
+  paused = !paused;
+  held.clear();
+  jumping = false;
+  accumulator = 0;
+  if (paused) pausePanel.showModal();
+  else {
+    pausePanel.close();
+    document.activeElement?.blur();
+  }
+}
+
+function updateHud() {
+  const seconds = Math.ceil(match.clock);
+  $('clock').textContent = seconds ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : 'OT';
+  $('blue-score').textContent = match.score[0];
+  $('orange-score').textContent = match.score[1];
+  const amount = Math.round(match.cars[0].boost);
+  $('boost-count').textContent = amount;
+  $('boost-meter').value = amount;
+  $('camera-mode').textContent = ballCam ? 'BALL CAM' : 'CAR CAM';
+  if ($('notice').textContent !== match.notice) $('notice').textContent = match.notice;
+}
+
+function drawBoard() {
+  for (const [i, stats] of match.stats.entries()) {
+    const values = [i === 0 ? profile.name + ' · Thunder' : 'CPU · Inferno',
+      stats.pts, stats.goals, stats.saves, stats.shots, stats.touches];
+    $('team-' + i).replaceChildren(...values.map(value => {
+      const td = document.createElement('td');
+      td.textContent = value;
+      return td;
+    }));
+  }
+}
+
+function finish() {
+  finished = true;
+  const result = applyMatchResult(profile, match.score, match.stats[0]);
+  profile = result.profile;
+  try {
+    saveProfile();
+  } catch {
+    $('scoreboard-hint').textContent = 'Salvataggio locale non disponibile.';
+  }
+  $('scoreboard-title').textContent = result.win ? 'VITTORIA' : 'SCONFITTA';
+  const [player, cpu] = match.stats;
+  $('mvp').textContent = player.pts === cpu.pts ? 'MVP A PARI MERITO' :
+    '★ MVP · ' + (player.pts > cpu.pts ? profile.name : 'CPU');
+  const warning = $('scoreboard-hint').textContent.startsWith('Salvataggio') ? ' · Salvataggio locale non disponibile' : '';
+  $('scoreboard-hint').textContent = match.score.join(' – ') + ' · +' + result.xp + ' XP' + warning;
+  $('result-actions').hidden = false;
+  showBoard = true;
+  board.hidden = false;
+  drawBoard();
+}
+
+function settings() {
+  panelBody.innerHTML = '<p class="note">Seleziona un comando e premi il nuovo tasto. Se è già assegnato, i due comandi si scambiano.</p>' +
+    '<div class="key-grid"></div><p id="key-status" class="note" role="status"></p><button id="reset-keys">Ripristina i comandi</button>';
+  const grid = panelBody.querySelector('.key-grid');
+  for (const [action, name] of Object.entries(keyNames)) {
+    const title = document.createElement('span');
+    const button = document.createElement('button');
+    title.textContent = name;
+    button.textContent = labelForKey(keys[action]);
+    button.setAttribute('aria-label', name + ' · ' + button.textContent);
+    button.onclick = () => {
+      bindAction = action;
+      $('key-status').textContent = 'Premi un tasto per «' + name + '».';
+    };
+    grid.append(title, button);
+  }
+  $('reset-keys').onclick = () => {
+    keys = { ...defaultKeys };
+    saveBindings();
+    bindAction = null;
+    settings();
+  };
+}
+
+function openPanel(section) {
+  const names = { play: 'GIOCA', garage: 'GARAGE', workshop: 'OFFICINA', inventory: 'INVENTARIO',
+    profile: 'PROFILO', rewards: 'RICOMPENSE', settings: 'IMPOSTAZIONI' };
+  $('panel-title').textContent = names[section];
+  if (section === 'play') {
+    panelBody.innerHTML = '<p>1v1 contro il computer · 5 minuti</p><label>Difficoltà <select id="difficulty"></select></label>' +
+      '<button class="primary" id="start-match">Inizia partita</button>';
+    for (const [index, name] of difficultyNames.entries()) $('difficulty').add(new Option(name, index));
+    $('difficulty').selectedIndex = difficulty;
+    $('start-match').onclick = () => {
+      difficulty = $('difficulty').selectedIndex;
+      launch();
+    };
+  }
+  if (section === 'garage') {
+    panelBody.innerHTML = '<p>Thunder · auto equipaggiata</p><label>Vernice <input id="paint" type="color"></label>';
+    $('paint').value = profile.color;
+    $('paint').oninput = () => {
+      profile.color = $('paint').value;
+      view.setPaint(profile.color);
+      saveProfile();
+    };
+  }
+  if (section === 'workshop') panelBody.innerHTML = '<p class="note">L’assemblaggio dell’auto speciale arriverà in un aggiornamento successivo.</p>';
+  if (section === 'inventory') panelBody.innerHTML = '<p class="note">La raccolta dei pezzi arriverà con l’Officina.</p>';
+  if (section === 'profile') profilePanel();
+  if (section === 'rewards') {
+    panelBody.innerHTML = '<p>Titoli giocatore</p><ul class="reward-list"></ul>';
+    const list = panelBody.querySelector('ul');
+    for (const [level, title] of titles) {
+      const item = document.createElement('li');
+      item.textContent = (level <= levelInfo(profile.xp).level ? '✓ ' : '🔒 ') + 'Livello ' + level + ' · ' + title;
+      list.append(item);
+    }
+  }
+  if (section === 'settings') settings();
+  panel.showModal();
+}
+
+function profilePanel() {
+  panelBody.innerHTML = '<form id="profile-form"><label>Nickname<input id="nickname" maxlength="24"></label>' +
+    '<label>Avatar<select id="avatar"></select></label><label>Colore banner<input id="banner" type="color"></label>' +
+    '<label>Titolo<select id="title"></select></label><p id="career" class="note"></p>' +
+    '<button class="primary" type="submit">Salva profilo</button></form>' +
+    '<div class="actions"><button id="export-profile">Esporta JSON</button>' +
+    '<button id="import-profile">Importa JSON</button><input id="profile-file" type="file" accept=".json,application/json" hidden></div>' +
+    '<p id="profile-status" role="status" class="note"></p>';
+  $('nickname').value = profile.name;
+  $('banner').value = profile.banner;
+  for (const avatar of avatars) $('avatar').add(new Option(avatar, avatar));
+  $('avatar').value = profile.avatar;
+  for (const [level, title] of titles) {
+    if (level <= levelInfo(profile.xp).level) $('title').add(new Option(title, title));
+  }
+  $('title').value = profile.title;
+  $('career').textContent = [profile.wins + ' vittorie', profile.losses + ' sconfitte',
+    profile.goals + ' gol', profile.saves + ' parate'].join(' · ');
+  $('profile-form').onsubmit = event => {
+    event.preventDefault();
+    profile = { ...profile, name: $('nickname').value.trim() || 'RocketPlayer', avatar: $('avatar').value,
+      banner: $('banner').value, title: $('title').value };
+    saveProfile();
+    refreshProfile();
+    panel.close();
+  };
+  $('export-profile').onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(profile, null, 2)], { type: 'application/json' }));
+    const anchor = document.createElement('a');
+    anchor.download = 'rca-profile.json';
+    anchor.href = url;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  $('import-profile').onclick = () => $('profile-file').click();
+  $('profile-file').onchange = async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      const incoming = parseProfile(await file.text());
+      if (!confirm('Sostituire il profilo attuale con «' + incoming.name + '»?')) return;
+      profile = incoming;
+      saveProfile();
+      refreshProfile();
+      view.setPaint(profile.color);
+      profilePanel();
+      $('profile-status').textContent = 'Profilo importato.';
+    } catch {
+      $('profile-status').textContent = 'Impossibile importare il profilo. Seleziona un file JSON valido.';
+    }
+  };
+}
+
+$('play').onclick = () => openPanel('play');
+for (const button of document.querySelectorAll('[data-panel]')) button.onclick = () => openPanel(button.dataset.panel);
+$('close-panel').onclick = () => panel.close();
+panel.addEventListener('close', () => { bindAction = null; });
+$('pause').onclick = togglePause;
+$('resume').onclick = togglePause;
+pausePanel.addEventListener('cancel', event => { event.preventDefault(); togglePause(); });
+$('leave').onclick = lobby;
+$('back').onclick = lobby;
+$('again').onclick = launch;
+
+addEventListener('keydown', event => {
+  if (panel.open && bindAction) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.repeat || !event.code || event.code === 'Unidentified') return;
+    if (event.code === 'Escape') {
+      bindAction = null;
+      $('key-status').textContent = 'Modifica annullata.';
+      return;
+    }
+    const previous = Object.keys(keys).find(action => keys[action] === event.code);
+    if (previous) keys[previous] = keys[bindAction];
+    keys[bindAction] = event.code;
+    saveBindings();
+    const label = keyNames[bindAction];
+    bindAction = null;
+    settings();
+    $('key-status').textContent = label + ' · ' + labelForKey(event.code);
+    return;
+  }
+  if (!match || finished || !Object.values(keys).includes(event.code)) return;
+  if (paused && event.code !== keys.pause) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  if (event.code === keys.pause) {
+    togglePause();
+    return;
+  }
+  held.add(event.code);
+  if (event.code === keys.board) {
+    showBoard = !showBoard;
+    board.hidden = !showBoard;
+    if (showBoard) drawBoard();
+  }
+  if (event.code === keys.camera) ballCam = !ballCam;
+  if (event.code === keys.jump && match.goalDelay <= 0) jumping = true;
+  if (event.code === keys.boost && match.goalDelay <= 0) boost = !boost;
+});
+addEventListener('keyup', event => held.delete(event.code));
+addEventListener('blur', () => {
+  held.clear();
+  if (match && !paused && !finished) togglePause();
+});
+
+let lastTime = performance.now();
+let lastBoard = 0;
+function frame(now) {
+  const delta = Math.min(.10, Math.max(0, (now - lastTime) / 1000));
+  lastTime = now;
+  if (match && !paused && !finished) {
+    accumulator += delta;
+    const pressed = action => Number(held.has(keys[action]));
+    while (accumulator >= stepTime && !match.finished) {
+      const car = match.cars[0];
+      match.step({
+        throttle: pressed('forward') - pressed('reverse'),
+        steer: pressed('left') - pressed('right'),
+        roll: pressed('roll'), jump: jumping, boost,
+      });
+      if (car.boost <= 0) boost = false;
+      jumping = false;
+      accumulator -= stepTime;
+      if (lastKickoff !== match.kickoffCount) {
+        lastKickoff = match.kickoffCount;
+        boost = false;
+      }
+    }
+    updateHud();
+    if (match.finished) finish();
+    else if (showBoard && now - lastBoard > 180) {
+      drawBoard();
+      lastBoard = now;
+    }
+  }
+  view.render(delta, match, ballCam, paused || finished);
+  requestAnimationFrame(frame);
+}
+
+try {
+  await initializePhysics();
+  view = new GameView($('scene'), geometry, makePads(), profile.color);
+  refreshProfile();
+  $('loading').hidden = true;
+  requestAnimationFrame(frame);
+} catch (error) {
+  console.error(error);
+  $('loading').textContent = 'Impossibile avviare la scena 3D. Apri il gioco in un browser con WebGL 2 attivo.';
+}
