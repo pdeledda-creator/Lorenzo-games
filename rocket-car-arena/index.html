@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#101829">
   <link rel="icon" href="data:,">
   <title>Rocket Car Arena · Alpha 1.0</title>
-  <script type="module" crossorigin src="./assets/index-inBKEu5H.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-0P3hbMAO.css">
+  <script type="module" crossorigin src="./assets/index-D3ntIcJE.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C8DY1vQo.css">
 </head>
 <body>
   <canvas id="scene" aria-label="Scena 3D di Rocket Car Arena"></canvas>
@@ -53,6 +53,11 @@
     <aside class="boost"><div><strong>TURBO</strong><span><b id="boost-count">33</b>%</span></div>
       <meter id="boost-meter" min="0" max="100" value="33" aria-label="Turbo"></meter>
     </aside>
+  </section>
+
+  <section id="goal-preview" aria-labelledby="goal-preview-title" hidden>
+    <div><h2 id="goal-preview-title"></h2><p id="goal-preview-description"></p></div>
+    <div class="goal-preview-actions"><button id="replay-goal-effect">Riproduci</button><button id="close-goal-preview">Torna alle ricompense</button></div>
   </section>
 
   <dialog id="panel" aria-labelledby="panel-title">
