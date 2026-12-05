@@ -1,549 +1,80 @@
-
 <!doctype html>
 <html lang="it">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rocket Car Arena Alpha 0.9</title>
-<style>
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#050814;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
-canvas{display:block;width:100vw;height:100vh}
-#hud{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;pointer-events:none}
-#hud b,#hud span{backdrop-filter:blur(6px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
-#blue,#orange,#time{padding:10px 22px;border-radius:14px;font-weight:900;font-size:28px;letter-spacing:.5px}
-#blue{background:linear-gradient(180deg,#32a8ff,#1768d8)}
-#orange{background:linear-gradient(180deg,#ff9c45,#d95a17)}
-#time{background:rgba(11,19,40,.9);border:1px solid rgba(127,169,255,.35)}
-#boostWrap{position:fixed;z-index:3;right:24px;bottom:24px;text-align:right;width: min(250px,32vw);padding:14px 16px;background:#10192ee8;border:1px solid #eead4588;border-radius:14px;box-shadow:0 6px 25px #0008;pointer-events:none}
-#boostLabel{font-weight:900;font-size:24px;letter-spacing:1px;text-shadow:0 2px 10px #000}
-#boostAmount{font-size:42px;color:#ffd36b;font-variant-numeric:tabular-nums}
-#bar{margin-top:8px;width:100%;height:22px;background:rgba(22,28,40,.75);border:1px solid rgba(255,255,255,.12);border-radius:999px;overflow:hidden}
-#fill{transition:width .08s linear;height:100%;width:33%;background:linear-gradient(90deg,#ffe064,#ff9f1a,#ff6a00);box-shadow:0 0 18px rgba(255,180,0,.75)}
-#help{position:absolute;left:18px;bottom:18px;padding:10px 12px;border-radius:12px;background:rgba(8,14,28,.54);font-size:13px;line-height:1.55;color:#d8e1f1;max-width:430px;border:1px solid rgba(131,157,222,.2)}
-#msg{position:absolute;top:34%;left:0;right:0;text-align:center;font-size:54px;font-weight:1000;letter-spacing:1px;text-shadow:0 6px 30px rgba(0,0,0,.9);pointer-events:none}
-#menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:7vh 6vw;background:linear-gradient(90deg,rgba(5,9,20,.97) 0%,rgba(5,9,20,.78) 36%,rgba(5,9,20,.25) 58%,rgba(5,9,20,.05) 100%)}
-#panel{max-width:440px}
-h1{margin:0 0 12px;font-size:clamp(42px,7vw,82px);line-height:.92;letter-spacing:-3px;color:#93efff;text-shadow:0 0 25px rgba(78,214,255,.25);font-style:italic}
-#sub{color:#c5d0e8;font-weight:800;letter-spacing:1px;margin:6px 0 2px}
-#desc{color:#9fb1d4;margin:0 0 18px}
-button,select{font:700 16px system-ui;color:#fff;padding:12px 18px;border-radius:10px;border:1px solid rgba(143,176,255,.28);background:rgba(24,40,66,.92);cursor:pointer}
-button:hover,select:hover{background:#204c8d}
-#start{display:block;width:220px;background:linear-gradient(180deg,#2e83ff,#205fd1);margin-top:10px}
-small{display:block;color:#9fb1d4;margin-top:10px;line-height:1.5}
-#pause{position:absolute;top:18px;right:18px;width:44px;height:44px;border-radius:999px;padding:0;font-size:16px}
-#cam{color:#95eaff;font-weight:800}
-
-#menu{z-index:5;display:flex;align-items:center;padding:5vh 5vw;background:linear-gradient(90deg,#050914fa 0%,#050914e8 28%,#05091430 63%,#05091415 100%)}
-#panel{width:min(360px,43vw);max-height:90vh;overflow:auto}#panel h1{font-size:clamp(30px,5vw,66px)}.nav{display:grid;gap:7px;margin:20px 0}.nav button{text-align:left;width:100%;margin:0}#start{width:100%;margin:0}#lobbyInfo{position:absolute;right:5vw;bottom:7vh;text-align:right;pointer-events:none}#lobbyInfo strong{font-size:32px;letter-spacing:3px}#profileBadge{position:absolute;right:4vw;top:4vh;background:#101b30e8;padding:14px 20px;border:1px solid #536585;border-radius:12px;text-align:right}#dialog{position:absolute;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,90vw);padding:24px;background:#101a30;border:1px solid #6c91cb;border-radius:14px;box-shadow:0 0 0 100vmax #0009}#dialog label{display:block;margin:10px 0}#dialog input,#dialog select{width:100%;padding:10px;border-radius:7px;background:#1a2945;color:white;border:1px solid #657c9b;font:inherit}#dialog[hidden],#stats[hidden],#endButtons[hidden]{display:none}#leave{position:absolute;right:75px;top:18px;z-index:4}#stats{position:absolute;z-index:8;top:15%;left:50%;transform:translateX(-50%);width:min(660px,94vw);background:#10192ef5;border:1px solid #6b90c8;border-radius:14px;padding:24px;text-align:center}#stats table{width:100%;border-collapse:collapse}#stats td,#stats th{padding:10px;border-bottom:1px solid #ffffff22}#mvp{color:#ffd36b;font-size:24px;font-weight:bold;margin:16px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101829">
+  <link rel="icon" href="data:,">
+  <title>Rocket Car Arena · Alpha 1.0</title>
+  <script type="module" crossorigin src="./assets/index-inBKEu5H.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-0P3hbMAO.css">
 </head>
 <body>
-<canvas id="cv"></canvas>
-<div id="hud"><b id="blue">0</b><span id="time">5:00</span><b id="orange">0</b></div>
-<div id="boostWrap"><div id="boostLabel">TURBO <span id="boostAmount">33</span><small style="display:inline;color:#ffd36b;font-size:16px">%</small></div><div id="bar" role="meter" aria-label="Turbo" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:#cbd5e1;margin-top:4px"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>
-<div id="help">↑ ↓ ← → Guida · SHIFT destro Turbo on/off<br>OPTION destro Salto · OPTION + frecce Flip · COMMAND destro Air Roll<br>TAB Statistiche · L Ball Cam · SPAZIO Pausa · <span id="cam">CAR CAM</span></div>
-<button id="pause">Ⅱ</button>
-<div id="msg"></div>
-<section id="stats" hidden><h2 id="statsTitle">TABELLONE</h2><table><thead><tr><th>Giocatore</th><th>PTS</th><th>Gol</th><th>Parate</th><th>Tiri</th><th>Tocchi</th></tr></thead><tbody><tr style="color:#60a5fa" id="row0"></tr><tr style="color:#fb923c" id="row1"></tr></tbody></table><div id="mvp"></div><div id="statsHint">Premi TAB per chiudere</div><div id="endButtons" hidden><button id="again">RIGIOCA</button><button id="back">MENU</button></div></section>
-<button id="leave" hidden>LOBBY</button><div id="menu"><div id="panel"><h1>ROCKET<br>CAR ARENA</h1><div id="sub">ALPHA 0.9 · LOBBY UPDATE</div><div class="nav"><button id="start">▶ PLAY</button><button id="garageBtn">GARAGE</button><button id="workBtn">OFFICINA</button><button id="inventoryBtn">INVENTARIO</button><button id="profileBtn">PROFILO</button><button id="rewardsBtn">RICOMPENSE</button></div><small id="levelText"></small><div style="height:8px;background:#26344c;border-radius:9px;overflow:hidden"><div id="xpFill" style="height:100%;background:#48c9ff"></div></div></div><div id="profileBadge"></div><div id="lobbyInfo"><strong>THUNDER</strong><small>AUTO EQUIPAGGIATA</small></div></div>
-<section id="dialog" hidden><h2 id="dialogTitle"></h2><div id="dialogBody"></div><button id="closeDialog">INDIETRO</button></section>
-<template id="playTemplate"><p>1v1 contro il computer · 5 minuti</p><label>Difficoltà <select id="difficulty"><option>STARTER</option><option>ROOKIE</option><option>PRO</option><option>ELITE</option><option>GOD</option></select></label><button id="launch">INIZIA PARTITA</button></template>
-<script>
-const canvas = document.getElementById('cv');
-const g = canvas.getContext('2d');
-let W=0,H=0,D=1;
-function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;g.setTransform(D,0,0,D,0,0)}
-addEventListener('resize',resize);resize();
+  <canvas id="scene" aria-label="Scena 3D di Rocket Car Arena"></canvas>
+  <main id="lobby">
+    <div class="lobby-shade"></div>
+    <div class="lobby-layout">
+      <header class="brand">
+        <p class="edition"><i></i> ALPHA 1.0</p>
+        <h1>ROCKET<br><em>CAR ARENA</em></h1>
+      </header>
+      <nav class="navigation" aria-label="Menu principale">
+        <button id="play" class="primary"><span>GIOCA <small>1v1</small></span><i aria-hidden="true">→</i></button>
+        <button data-panel="garage">Garage <i aria-hidden="true">→</i></button>
+        <button data-panel="workshop">Officina <i aria-hidden="true">→</i></button>
+        <button data-panel="inventory">Inventario <i aria-hidden="true">→</i></button>
+        <button data-panel="profile">Profilo <i aria-hidden="true">→</i></button>
+        <button data-panel="rewards">Ricompense <i aria-hidden="true">→</i></button>
+        <button data-panel="settings">Impostazioni <i aria-hidden="true">→</i></button>
+      </nav>
+      <div class="progress-label"><strong id="level"></strong><span id="xp"></span></div>
+      <progress id="progress" value="0" max="100" aria-label="Esperienza per il prossimo livello"></progress>
+    </div>
+    <button id="profile-badge" data-panel="profile">
+      <span id="badge-avatar"></span>
+      <span><strong id="badge-name"></strong><small id="badge-title"></small></span>
+    </button>
+    <div class="car-id">
+      <span>AUTO EQUIPAGGIATA</span>
+      <strong>THUNDER</strong>
+    </div>
+  </main>
 
-const $ = id => document.getElementById(id);
-const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
-const normAng = a => Math.atan2(Math.sin(a),Math.cos(a));
-const keys = {};
-const halfX = 44, halfZ = 64, goalW = 15, goalH=11, goalDepth=12, corner=10;
-const carRadius = 2.3;
-const rampR=9;
-function goalOpening(x,z,height){return Math.abs(x)<goalW-2.4 && Math.abs(z)>halfZ-rampR-2 && height<goalH;}
-function rampHeight(d){const u=clamp(d-(corner-rampR),0,rampR);return rampR-Math.sqrt(Math.max(0,rampR*rampR-u*u));}
-function ballRamp(b){const r=2.1,n=wallInfo(b.x,b.z),u=n.d-(corner-rampR),v=rampR-b.y;if(u<=0||v<=0||goalOpening(b.x,b.z,b.y+r))return;const len=Math.hypot(u,v),limit=rampR-r;if(len<=limit)return;const h=u/len,ny=-v/len,over=len-limit;b.x-=n.nx*h*over;b.z-=n.nz*h*over;b.y-=ny*over;const dot=b.vx*n.nx*h+b.vz*n.nz*h+b.vy*ny;if(dot>0){const j=dot*1.12;b.vx-=j*n.nx*h;b.vz-=j*n.nz*h;b.vy-=j*ny;}}
-let playing=false, paused=false, finished=false, boostOn=false, ballCam=false;
-let clock=300, score=[0,0], goalDelay=0, notice='';
-let difficulty=0;
-let stats, lastTouch=-1, lastTouchTime=-Infinity, shot=null, elapsed=0;
-function freshStats(){return {pts:0,goals:0,saves:0,shots:0,touches:0};}
-function onTarget(b,team){const sign=team===0?1:-1; if(b.vz*sign<3)return false;const t=(sign*halfZ-b.z)/b.vz;if(t<=0||t>5)return false;const x=b.x+b.vx*t,y=Math.max(2.1,b.y+b.vy*t-9*t*t);return Math.abs(x)<goalW-2.1&&y+2.1<goalH;}
-function recordTouch(c,before){const i=c===car?0:1, st=stats[i];if(lastTouch===i&&elapsed-lastTouchTime<.45)return;st.touches++;st.pts+=2;lastTouch=i;lastTouchTime=elapsed;
-if(shot!==null&&shot!==i&&before&& !onTarget(ball,shot)){st.saves++;st.pts+=50;shot=null;}
-if(onTarget(ball,i)&&shot!==i){st.shots++;st.pts+=10;shot=i;}}
-function renderStats(){for(let i=0;i<2;i++){const t=stats[i];$('row'+i).innerHTML=[i===0?'TU · Thunder':'CPU · Inferno',t.pts,t.goals,t.saves,t.shots,t.touches].map(v=>'<td>'+v+'</td>').join('');}}
+  <section id="match-ui" aria-label="Partita" hidden>
+    <div class="score" aria-label="Risultato">
+      <strong id="blue-score" aria-label="Squadra blu">0</strong>
+      <time id="clock">5:00</time>
+      <strong id="orange-score" aria-label="Squadra arancione">0</strong>
+      <small id="arena-name">Dark Galaxy</small>
+    </div>
+    <button id="pause" aria-label="Pausa"></button>
+    <div id="notice" role="status"></div>
+    <aside class="controls"><strong id="camera-mode">CAR CAM</strong><span id="control-guide"></span></aside>
+    <aside class="boost"><div><strong>TURBO</strong><span><b id="boost-count">33</b>%</span></div>
+      <meter id="boost-meter" min="0" max="100" value="33" aria-label="Turbo"></meter>
+    </aside>
+  </section>
 
-let car, bot, ball, pads;
-let cam={x:0,y:8,z:-54,a:0};
-const colors={blue:'#2c8fff',orange:'#ff7d31'};
+  <dialog id="panel" aria-labelledby="panel-title">
+    <header><h2 id="panel-title"></h2><button id="close-panel" aria-label="Chiudi">×</button></header>
+    <div id="panel-body"></div>
+  </dialog>
+  <dialog id="pause-panel" aria-labelledby="pause-title">
+    <header><h2 id="pause-title">PAUSA</h2></header>
+    <div class="actions"><button id="resume" class="primary">Riprendi</button><button id="leave">Torna alla lobby</button></div>
+    <p class="note">Se abbandoni la partita, ricevi 0 XP.</p>
+  </dialog>
+  <section id="scoreboard" aria-labelledby="scoreboard-title" hidden>
+    <h2 id="scoreboard-title">TABELLONE</h2>
+    <div class="score-scroll"><table>
+      <thead><tr><th>Giocatore</th><th>Punti</th><th>Gol</th><th>Parate</th><th>Tiri</th><th>Tocchi</th></tr></thead>
+      <tbody><tr id="team-0"></tr><tr id="team-1"></tr></tbody>
+    </table></div>
+    <p id="mvp"></p>
+    <p id="scoreboard-hint" class="note"></p>
+    <div id="result-actions" class="actions" hidden><button id="again" class="primary">Rigioca</button><button id="back">Lobby</button></div>
+  </section>
 
-function makeCar(x,z,a,color,name){
-  return {x,z,y:0,a,vx:0,vz:0,vy:0,boost:33,jumps:0,roll:0,color,name,lastTouch:false,wall:null,wallCooldown:0,tilt:0,ceiling:0};
-}
-
-function makePads(){
-  const arr=[];
-  for(const s of [-1,1]){
-    for(const z of [-38,0,38]) arr.push({x:s*36,z:z*1.30,big:true,t:0});
-    for(const [x,z] of [[0,41],[12,35],[-12,35],[0,28],[22,25],[-22,25],[10,18],[-10,18],[0,10],[25,10],[-25,10],[16,5],[-16,5],[0,2]]) arr.push({x:x*1.29,z:z*s*1.33,big:false,t:0});
-  }
-  return arr;
-}
-
-function resetPositions(){
-  car=makeCar(0,-43,0,colors.blue,'Thunder');
-  bot=makeCar(0,43,Math.PI,colors.orange,'Inferno');
-  ball={x:0,z:0,y:2.4,vx:0,vz:0,vy:0,spin:0};
-  boostOn=false;
-  ballCam=false;
-  cam={x:0,y:8,z:-54,a:0};
-}
-
-function resetGame(){
-  resetPositions();
-  score=[0,0]; clock=300; goalDelay=0; notice=''; finished=false; paused=false;
-  pads = makePads();stats=[freshStats(),freshStats()];elapsed=0;lastTouch=-1;lastTouchTime=-Infinity;shot=null;
-}
-resetGame();
-
-
-$('pause').onclick = togglePause;
-function togglePause(){if(!playing||finished)return;paused=!paused;notice=paused?'PAUSA':'';}
-
-addEventListener('keydown',e=>{
-  if(!playing)return;
-  if(['Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftRight','AltRight','MetaRight','KeyL'].includes(e.code)) e.preventDefault();
-  if(!e.repeat){
-    if(e.code==='Tab'&&!finished){renderStats();$('stats').hidden=!$('stats').hidden;}
-    if(e.code==='Space') togglePause();
-    if(e.code==='ShiftRight' && playing && !paused) boostOn=!boostOn;
-    if(e.code==='KeyL') ballCam=!ballCam;
-    if(e.code==='AltRight' && playing && !paused && car.jumps<2){if(car.ceiling>0){car.ceiling=0;car.vy=-8;car.jumps=1;}else if(car.wall){car.vx-=car.wall.nx*12;car.vz-=car.wall.nz*12;car.wall=null;car.wallCooldown=0.8;car.vy=5;car.jumps=1;}else{if(car.jumps===1){const dx=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft),dz=Number(!!keys.ArrowUp)-Number(!!keys.ArrowDown),len=Math.hypot(dx,dz);if(len){car.vx+=24*(dx*Math.cos(car.a)+dz*Math.sin(car.a))/len;car.vz+=24*(-dx*Math.sin(car.a)+dz*Math.cos(car.a))/len;car.vy=Math.max(car.vy,3);car.flip={x:dx/len,z:dz/len,t:0};}else car.vy=8.3;}else car.vy=11.2;car.jumps++;}}
-  }
-  keys[e.code]=true;
-});
-addEventListener('keyup',e=>{keys[e.code]=false});
-addEventListener('blur',()=>{for(const k in keys) keys[k]=false; if(playing&&!paused&&!finished) togglePause();});
-
-function bounce(c,nx,nz,k){const v=c.vx*nx+c.vz*nz;if(v>0){c.vx-=(1+k)*v*nx;c.vz-=(1+k)*v*nz;}}
-function boundary(c,r,k,height){
- const sign=c.z>=0?1:-1;
- if(Math.abs(c.z)>halfZ-r && Math.abs(c.x)<goalW-r && height<goalH){
-   if(Math.abs(c.z)>halfZ+goalDepth-r){c.z=sign*(halfZ+goalDepth-r);bounce(c,0,sign,k);}
-   return;
- }
- if(Math.abs(c.z)>halfZ && height<goalH){
-   c.x=clamp(c.x,-goalW+r,goalW-r);bounce(c,Math.sign(c.x),0,k);
-   if(Math.abs(c.z)>halfZ+goalDepth-r){c.z=sign*(halfZ+goalDepth-r);bounce(c,0,sign,k);}return;
- }
- const ax=Math.abs(c.x),az=Math.abs(c.z),sx=Math.sign(c.x)||1,sz=Math.sign(c.z)||1;
- const dx=Math.max(0,ax-(halfX-corner)),dz=Math.max(0,az-(halfZ-corner)),d=Math.hypot(dx,dz);
- if(d>corner-r){const nx=dx/d*sx,nz=dz/d*sz,over=d-(corner-r);c.x-=nx*over;c.z-=nz*over;bounce(c,nx,nz,k);}
-}
-function wallInfo(x,z){const dx=Math.max(0,Math.abs(x)-(halfX-corner)),dz=Math.max(0,Math.abs(z)-(halfZ-corner)),d=Math.hypot(dx,dz);return {d,nx:d?dx/d*(Math.sign(x)||1):0,nz:d?dz/d*(Math.sign(z)||1):0};}
-// The car follows a continuous arc in surface-distance coordinates.
-const rideR=rampR-2.4, rideStart=corner-rampR, rideArc=rideR*Math.PI/2;
-const roofY=23, roofTime=1.2;
-function drive(c,throttle,steer,boosting,dt){
- const active=boosting&&c.boost>0;if(active)c.boost=Math.max(0,c.boost-dt*28);
- c.wallCooldown=Math.max(0,c.wallCooldown-dt);
- const speed=c.wall?Math.hypot(c.wall.v,c.wall.side):Math.hypot(c.vx,c.vz);
- c.a+=steer*dt*(1.9+Math.min(speed/20,1)*.7)*(throttle<0?-1:1);
- const accel=throttle*31+(active?43:0),drag=Math.exp(-dt*(throttle||active?1:2.2)),max=active?47:27;
- if(c.ceiling>0){
-  c.ceiling-=dt;c.y=roofY;c.vy=0;
-  c.vx=(c.vx+Math.sin(c.a)*accel*dt)*drag;c.vz=(c.vz+Math.cos(c.a)*accel*dt)*drag;
-  c.x+=c.vx*dt;c.z+=c.vz*dt;boundary(c,3.2,.25,roofY);
-  if(c.ceiling<=0){c.ceiling=0;c.vy=-3;c.wallCooldown=1.1;}
- }else if(!c.wall){
-  c.vx=(c.vx+Math.sin(c.a)*accel*dt)*drag;c.vz=(c.vz+Math.cos(c.a)*accel*dt)*drag;
-  let sp=Math.hypot(c.vx,c.vz);if(sp>max){c.vx*=max/sp;c.vz*=max/sp;}
-  c.x+=c.vx*dt;c.z+=c.vz*dt;
-  const n=wallInfo(c.x,c.z), out=c.vx*n.nx+c.vz*n.nz;
-  if(n.d>rideStart && out>0 && c.wallCooldown<=0 && c.y<.3 && !goalOpening(c.x,c.z,c.y+2)){
-   const t=Math.asin(clamp((n.d-rideStart)/rideR,0,1));
-   c.wall={nx:n.nx,nz:n.nz,s:t*rideR,v:out,side:-c.vx*n.nz+c.vz*n.nx};
-   c.y=rideR*(1-Math.cos(t));c.vy=out*Math.sin(t);c.jumps=0;
-  }else{boundary(c,2.4,.45,c.y+2);c.vy-=22*dt;c.y+=c.vy*dt;if(c.y<=0){c.y=0;c.vy=0;c.jumps=0;c.roll=0;}}
- }
- else{
-  const w=c.wall,fx=Math.sin(c.a),fz=Math.cos(c.a),up=fx*w.nx+fz*w.nz,along=-fx*w.nz+fz*w.nx;
-  w.v=(w.v+up*accel*dt)*drag;w.side=(w.side+along*accel*dt)*drag;
-  const sp=Math.hypot(w.v,w.side);if(sp>max){w.v*=max/sp;w.side*=max/sp;}
-  w.s+=w.v*dt;
-  c.x-=w.nz*w.side*dt;c.z+=w.nx*w.side*dt;
-  const n=wallInfo(c.x,c.z);if(n.d>0){w.nx=n.nx;w.nz=n.nz;}
-  const t=clamp(w.s/rideR,0,Math.PI/2),d=rideStart+rideR*Math.sin(t);
-  const n2=wallInfo(c.x,c.z);c.x+=w.nx*(d-n2.d);c.z+=w.nz*(d-n2.d);
-  c.y=rideR*(1-Math.cos(t))+Math.max(0,w.s-rideArc);
-  c.vx=w.nx*w.v*Math.cos(t)-w.nz*w.side;c.vz=w.nz*w.v*Math.cos(t)+w.nx*w.side;c.vy=w.v*Math.sin(t);c.jumps=0;
-  if(w.s<=0){c.wall=null;c.y=0;c.vy=0;c.tilt=0;}
-  else if(c.y>=roofY){c.y=roofY;c.x-=w.nx*.8;c.z-=w.nz*.8;c.vx=-w.nx*Math.max(5,w.v);c.vz=-w.nz*Math.max(5,w.v);c.a=Math.atan2(c.vx,c.vz);c.lastNX=w.nx;c.lastNZ=w.nz;c.wall=null;c.ceiling=roofTime;c.vy=0;}
- }
- const target=c.ceiling>0?Math.PI:c.wall?clamp(c.wall.s/rideR,0,Math.PI/2):0;
- c.tilt+=(target-c.tilt)*(1-Math.exp(-dt*18));
- for(const p of pads)if(c.y<1.5&&p.t<=0&&Math.hypot(c.x-p.x,c.z-p.z)<(p.big?3:2)){c.boost=Math.min(100,c.boost+(p.big?100:12));p.t=p.big?10:4;}
- return active;
-}
-
-function collideBall(c){
-  const dx=ball.x-c.x, dz=ball.z-c.z, dy=ball.y-(c.y+1);
-  const d=Math.hypot(dx,dz,dy);
-  if(d<4.35 && d>.01){
-    const nx=dx/d, nz=dz/d, ny=dy/d;
-    const hit=Math.max(7,(c.vx*nx+c.vz*nz)*1.28+8);
-    ball.x=c.x+nx*4.4; ball.z=c.z+nz*4.4; ball.y=Math.max(2.2,c.y+1+ny*4.4);
-    ball.vx += nx*hit; ball.vz += nz*hit; ball.vy += Math.max(1,ny*hit)+Math.max(0,c.vy*.45);
-    ball.spin += (c.vx*0.02 + c.vz*0.02);
-  }
-}
-
-function collideCars(a,b){
-  if(Math.abs(a.y-b.y)>1.4) return;
-  const dx=b.x-a.x, dz=b.z-a.z;
-  const d=Math.hypot(dx,dz) || .0001;
-  const minD = carRadius*2;
-  if(d<minD){
-    const nx=dx/d, nz=dz/d;
-    const overlap = minD-d;
-    a.x -= nx*overlap*.5; a.z -= nz*overlap*.5;
-    b.x += nx*overlap*.5; b.z += nz*overlap*.5;
-    const rvx = b.vx-a.vx, rvz = b.vz-a.vz;
-    const sep = rvx*nx + rvz*nz;
-    if(sep<0){
-      const impulse = -(1.05)*sep*0.85;
-      a.vx -= nx*impulse; a.vz -= nz*impulse;
-      b.vx += nx*impulse; b.vz += nz*impulse;
-    }
-  }
-}
-
-function step(dt){
-  if(!playing||paused||finished) return;
-  if(goalDelay>0){goalDelay-=dt; if(goalDelay<=0){resetPositions();car.color=profile.color;lastTouch=-1;lastTouchTime=-Infinity;shot=null; notice='';} return;}
-  elapsed+=dt;clock -= dt;
-  if(clock<=0 && score[0]!==score[1]){
-    finishMatch();
-    return;
-  }
-  clock = Math.max(0,clock);
-  for(const p of pads) p.t=Math.max(0,p.t-dt);
-
-  const throttle=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);
-  const steer=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);
-  const flipping=car.flip&&car.y>0;const carBoosting = drive(car, flipping?0:throttle, flipping?0:steer, boostOn, dt);
-  if(car.flip){car.flip.t+=dt;if(car.flip.t>=.55||car.y<=0)car.flip=null;}
-  if(keys.MetaRight && car.y>0) car.roll += dt*6;
-  if(car.boost<=0) boostOn=false;
-
-  const desired = Math.atan2(ball.x-bot.x, ball.z-bot.z+2.5);
-  const err = normAng(desired-bot.a);
-  const factor=[.35,.55,.75,.9,1][difficulty];
-  const botThrottle = Math.abs(err)>1.8 ? .25 : factor;
-  const botSteer = clamp(err*2.1,-1,1) * (.5 + factor*.5);
-  const botBoost = difficulty>=2 && Math.abs(err)<.28 && Math.hypot(ball.x-bot.x,ball.z-bot.z)>11;
-  drive(bot, botThrottle, botSteer, botBoost, dt);
-  if(difficulty>=3 && ball.y>4.2 && Math.hypot(ball.x-bot.x,ball.z-bot.z)<7 && bot.jumps===0){bot.vy=10.1; bot.jumps++;}
-
-  for(let i=0;i<3;i++){collideCars(car,bot);if(!car.wall)boundary(car,2.4,.45,car.y+2);if(!bot.wall)boundary(bot,2.4,.45,bot.y+2);}
-  for(const c of [car,bot]){const before=shot!==null&&onTarget(ball,shot);const v=ball.vx+ball.vz+ball.vy;collideBall(c);if(v!==ball.vx+ball.vz+ball.vy)recordTouch(c,before);}
-
-  ball.angle=(ball.angle||0)+Math.hypot(ball.vx,ball.vz)*dt/2.1;
-  ball.vy -= 18*dt;
-  ball.x += ball.vx*dt; ball.z += ball.vz*dt; ball.y += ball.vy*dt;
-  ball.vx *= Math.exp(-dt*.28); ball.vz *= Math.exp(-dt*.28); ball.spin *= Math.exp(-dt*1.3);
-  ballRamp(ball);
-  if(ball.y<2.1){ball.y=2.1; ball.vy=Math.abs(ball.vy)*.62; if(ball.vy<1) ball.vy=0;}
-  if(ball.y>23){ball.y=23; ball.vy=-Math.abs(ball.vy)*.8;}
-  if(Math.abs(ball.z)>halfZ+2.1 && Math.abs(ball.x)<goalW-2.1 && ball.y+2.1<goalH){
-    const team=ball.z>0?0:1;score[team]++;stats[team].goals++;if(lastTouch===team)stats[team].pts+=100;notice=ball.z>0?'GOOOOL!':'GOL AVVERSARIO';goalDelay=2;
-    if(clock===0){finishMatch();}
-  } else boundary(ball,2.1,.82,ball.y+2.1);
-
-}
-
-let faces=[];
-function project(p){
-  const dx=p[0]-cam.x, dz=p[2]-cam.z, dy=p[1]-cam.y;
-  const x=dx*Math.cos(cam.a)-dz*Math.sin(cam.a);
-  const z=dx*Math.sin(cam.a)+dz*Math.cos(cam.a);
-  const tilt=cam.tilt??.22;
-  const yy=dy*Math.cos(tilt)+z*Math.sin(tilt);
-  const zz=z*Math.cos(tilt)-dy*Math.sin(tilt);
-  return {x:W/2+x*W*.82/zz, y:H*.48-yy*W*.82/zz, z:zz};
-}
-function poly(points, fill, stroke=null, width=1, alpha=1){
-  let p=points.map(project); if(p.some(q=>q.z<.35)){
-    const out=[];for(let i=0;i<points.length;i++){const j=(i+1)%points.length,A=p[i],B=p[j];if(A.z>=.35)out.push(A);if((A.z>=.35)!==(B.z>=.35)){const t=(.35-A.z)/(B.z-A.z);out.push(project(points[i].map((v,k)=>v+(points[j][k]-v)*t)));}}p=out;if(p.length<2)return;
-  }
-  faces.push({type:'poly',p,fill,stroke,width,alpha,z:p.reduce((s,q)=>s+q.z,0)/p.length});
-}
-function line(a,b,color,width=1,alpha=1){poly([a,b],null,color,width,alpha)}
-function box(x,y,z,w,h,l,a,col,roll=0,edge='#0b1428'){
-  const pts=[];
-  for(const [xx,yy,zz] of [[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1],[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]]){
-    const X=xx*w/2,Y=yy*h; const rX=X*Math.cos(roll)-Y*Math.sin(roll), rY=X*Math.sin(roll)+Y*Math.cos(roll);
-    pts.push([x+rX*Math.cos(a)+zz*l/2*Math.sin(a), y+rY, z-rX*Math.sin(a)+zz*l/2*Math.cos(a)]);
-  }
-  for(const [ids,c] of [[[0,1,5,4],col],[[1,2,6,5],col],[[2,3,7,6],col],[[3,0,4,7],col],[[4,5,6,7],col],[[0,1,2,3],'#0f1726']]) poly(ids.map(i=>pts[i]),c,edge,.9);
-}
-function circle3(x,y,z,r,color,stroke=null,width=1){
-  const a=[]; for(let i=0;i<28;i++){const t=i*Math.PI/14; a.push([x+Math.cos(t)*r,y,z+Math.sin(t)*r]);}
-  poly(a,color,stroke,width);
-}
-function ring3(x,y,z,r1,r2,fill,stroke){
-  const a1=[],a2=[];
-  for(let i=0;i<26;i++){const t=i*Math.PI/13; a1.push([x+Math.cos(t)*r1,y,z+Math.sin(t)*r1]); a2.push([x+Math.cos(-t)*r2,y,z+Math.sin(-t)*r2]);}
-  poly(a1.concat(a2),fill,stroke,.8);
-}
-function drawCar(c,boosting){
-  const sn=Math.sin(c.a),cs=Math.cos(c.a),w=c.wall;
-  // Transform every mesh component onto the same surface-oriented chassis.
-  let nx=w?w.nx:0,nz=w?w.nz:0;
-  if(w){c.lastNX=nx;c.lastNZ=nz;}else{nx=c.lastNX||0;nz=c.lastNZ||0;}
-  const t=c.tilt||0,ct=Math.cos(t),st=Math.sin(t);
-  function P(x,y,z){
-    if(c.flip){const a=Math.min(1,c.flip.t/.55)*Math.PI*2,ux=c.flip.z,uz=-c.flip.x,co=Math.cos(a),si=Math.sin(a),dy=y-1,dot=ux*x+uz*z;const X=x*co-uz*dy*si+ux*dot*(1-co),Y=dy*co+(uz*x-ux*z)*si,Z=z*co+ux*dy*si+uz*dot*(1-co);x=X;y=Y+1;z=Z;}
-    const r=c.roll||0,xx=x*Math.cos(r)-y*Math.sin(r),yy=x*Math.sin(r)+y*Math.cos(r);
-    let X=xx*cs+z*sn,Z=-xx*sn+z*cs,Y=yy;
-    const d=X*nx+Z*nz, nd=d*ct-Y*st;
-    return [c.x+X+nx*(nd-d),c.y+Y*ct+d*st,c.z+Z+nz*(nd-d)];
-  }
-  function f(points,col,edge=null){poly(points.map(v=>P(...v)),col,edge,.55);}
-  function shade(hex,k){const v=parseInt(hex.slice(1),16);return '#'+[v>>16&255,v>>8&255,v&255].map(n=>Math.round(clamp(n*k,0,255)).toString(16).padStart(2,'0')).join('');}
-  function shell(rings,col){
-    for(let i=0;i<rings.length-1;i++){let A=rings[i],B=rings[i+1];for(let j=0;j<A.length;j++){let k=(j+1)%A.length;f([A[j],A[k],B[k],B[j]],shade(col,[.48,.65,.82,1.02,1.18,1.34,1.17,.92,.72,.56][j%10]));}}
-    f(rings[0],shade(col,.65));f(rings.at(-1),shade(col,.88));
-  }
-  function section(z,width,low,high){const h=high-low;return [[-width*.72,low,z],[width*.72,low,z],[width*.96,low+h*.18,z],[width,low+h*.52,z],[width*.88,high-h*.12,z],[width*.62,high,z],[-width*.62,high,z],[-width*.88,high-h*.12,z],[-width,low+h*.52,z],[-width*.96,low+h*.18,z]];}
-  const orange=c.name==='Inferno';
-  shell([section(-2.98,1.43,.45,1.02),section(-2.72,1.73,.40,1.23),section(-2.30,1.91,.37,1.43),section(-1.3,1.92,.34,1.45),section(.7,1.87,.35,1.38),section(1.65,1.82,.35,1.24),section(2.35,1.65,.4,1.05),section(2.75,1.48,.45,.9),section(2.9,1.38,.48,.78)],c.color);
-  shell([section(-1.65,1.25,1.23,1.45),section(-.85,1.3,1.25,orange?1.82:2.16),section(.48,1.22,1.25,orange?1.75:2.12),section(1.38,1.05,1.22,1.38)],'#203b59');
-  f([[-1.02,1.39,1.39],[1.02,1.39,1.39],[.98,orange?1.75:2.12,.48],[-.98,orange?1.75:2.12,.48]],'#92c4dc');
-  f([[-1.04,orange?1.82:2.16,-.85],[1.04,orange?1.82:2.16,-.85],[1.04,1.46,-1.65],[-1.04,1.46,-1.65]],'#406580');
-  f([[-1.05,orange?1.82:2.16,-.85],[1.05,orange?1.82:2.16,-.85],[.98,orange?1.75:2.12,.48],[-.98,orange?1.75:2.12,.48]],shade(c.color,1.2));
-  for(const side of [-1,1]){
-    const roof=orange?1.82:2.16;
-    f([[side*1.16,1.48,-1.30],[side*1.23,roof-.12,-.78],[side*1.14,roof-.15,.42],[side*1.03,1.45,1.10]],'#152d43','#5e91b0');
-    f([[side*1.24,roof-.12,-.30],[side*1.17,roof-.13,-.17],[side*1.16,1.48,-.17],[side*1.22,1.48,-.30]],'#101b28');
-    for(const z of [-1.83,1.77])for(let i=0;i<16;i++){const a=i*Math.PI/16,b=(i+1)*Math.PI/16;const v=(r,t,x)=>[side*x,.87+Math.sin(t)*r,z+Math.cos(t)*r];f([v(.93,a,2.25),v(1.12,a,1.91),v(1.12,b,1.91),v(.93,b,2.25)],shade(c.color,.94+.25*Math.sin(a)));}
-    f([[side*.3,.34,-3.15],[side*.48,.34,-3.15],[side*.48,.62,-3.12],[side*.3,.62,-3.12]],'#080f1c');
-    f([[side*.50,.86,-3.00],[side*1.40,.86,-3.00],[side*1.35,.96,-3.00],[side*.50,.96,-3.00]],'#ff8888');
-  }
-  f([[-.85,.53,-3.14],[.85,.53,-3.14],[.70,.75,-3.14],[-.70,.75,-3.14]],'#111a26');
-  // Sculpted bumpers, racing stripes and contrasting side skirts.
-  shell([section(-3.13,1.58,.29,.49),section(-2.78,1.77,.25,.58)],'#16263a');
-  shell([section(2.62,1.64,.27,.54),section(3.12,1.45,.24,.42)],'#16263a');
-  for(const x of [-.32,.32]){
-   f([[x-.12,1.065,2.34],[x+.12,1.065,2.34],[x+.12,1.39,.72],[x-.12,1.39,.72]],'#e3f2ff');
-   f([[x-.12,orange?1.83:2.17,-.85],[x+.12,orange?1.83:2.17,-.85],[x+.12,orange?1.76:2.13,.48],[x-.12,orange?1.76:2.13,.48]],'#e3f2ff');
-  }
-  for(const side of [-1,1]){
-   f([[side*1.87,.55,-1.15],[side*1.87,.55,1.05],[side*1.89,.83,1.05],[side*1.89,.83,-1.15]],'#0c1a2c');
-   f([[side*1.89,.84,-1.05],[side*1.89,.84,1.0],[side*1.86,.94,1.0],[side*1.86,.94,-1.05]],orange?'#ffc169':'#77e9ff');
-   for(const z of [-1.83,1.77])for(let i=0;i<12;i++){let a=i*Math.PI/12,b=(i+1)*Math.PI/12;let v=(r,t)=>[side*1.95,.87+Math.sin(t)*r,z+Math.cos(t)*r];f([v(.96,a),v(1.11,a),v(1.11,b),v(.96,b)],shade(c.color,1.12));}
-  }
-  for(const side of [-1,1]){
-    f([[side*1.48,.8,2.88],[side*.65,.8,2.88],[side*.7,1.02,2.45],[side*1.5,1.02,2.45]],'#e4faff');
-    f([[side*.55,.76,-2.96],[side*1.35,.76,-2.96],[side*1.35,1.02,-2.96],[side*.55,1.02,-2.96]],'#ff3b49');
-    f([[side*1.35,1.4,-2.25],[side*1.35,1.4,-2.62],[side*1.35,1.9,-2.62],[side*1.35,1.9,-2.25]],'#131e31');
-    for(const z of [-1.83,1.77]){
-      const n=28, r=.87, center=side*1.86, outer=center+side*.49,inner=center-side*.38;
-      function wheelRing(x,rad){return Array.from({length:n},(_,i)=>{let a=i*2*Math.PI/n;return [x,.87+Math.sin(a)*rad,z+Math.cos(a)*rad];});}
-      let A=wheelRing(inner,r*.91),B=wheelRing(outer,r*.91),M=wheelRing(center,r);
-      for(let j=0;j<n;j++){let k=(j+1)%n;f([A[j],A[k],M[k],M[j]],shade('#242b38',.78+.22*Math.sin(j*2*Math.PI/n)));f([M[j],M[k],B[k],B[j]],shade('#303846',.80+.20*Math.sin(j*2*Math.PI/n)));}
-      f(B,'#111722');f(wheelRing(outer+side*.015,.61),'#75869d');f(wheelRing(outer+side*.025,.49),'#202b3c');
-      for(let j=0;j<5;j++){let a=j*Math.PI*2/5;let v=(r,t)=>[outer+side*.04,.87+Math.sin(t)*r,z+Math.cos(t)*r];f([v(.12,a-.2),v(.54,a-.08),v(.54,a+.08),v(.12,a+.2)],'#c0d0e0');}f(wheelRing(outer+side*.05,.15),'#a6b6cc');
-    }
-  }
-  // Carbon diffuser, rear light signature and sculpted aerodynamic details.
-  shell([section(-3.23,1.48,.24,.46),section(-2.78,1.72,.24,.52)],'#202733');
-  for(let i=-3;i<=3;i++)f([[i*.36-.045,.23,-3.24],[i*.36+.045,.23,-3.24],[i*.36+.045,.57,-3.02],[i*.36-.045,.57,-3.02]],'#64758a');
-  for(const side of [-1,1]){
-   f([[side*.18,.94,-3.015],[side*1.35,.94,-3.015],[side*1.40,1.04,-2.94],[side*.18,1.04,-2.94]],'#ff334e');
-   f([[side*.24,.98,-3.025],[side*1.25,.98,-3.025],[side*1.25,1.01,-3.025],[side*.24,1.01,-3.025]],'#ffd4db');
-   for(let j=0;j<4;j++){let z=-.55+j*.23;f([[side*1.90,.96,z],[side*1.91,.96,z+.11],[side*1.86,1.22,z+.20],[side*1.86,1.22,z+.09]],'#0c1723');}
-   shell([section(-2.75,1.48,.90,1.08),section(-2.39,1.69,.90,1.20)],shade(c.color,.83));
-  }
-  f([[-.42,.64,-3.16],[.42,.64,-3.16],[.42,.84,-3.16],[-.42,.84,-3.16]],'#152337');
-  f([[-.27,.70,-3.17],[.27,.70,-3.17],[.27,.76,-3.17],[-.27,.76,-3.17]],'#9bd7ff');
-  f([[-1.7,1.9,-2.8],[1.7,1.9,-2.8],[1.7,1.9,-2.25],[-1.7,1.9,-2.25]],'#293749');
-  for(const x of [-.65,.65]){let ring=(r,z)=>Array.from({length:12},(_,i)=>[x+Math.cos(i*Math.PI/6)*r,.62+Math.sin(i*Math.PI/6)*r,z]);f(ring(.29,-2.99),'#8b9caf');f(ring(.20,-3.015),'#17212f');if(boosting&&c.boost>0){let A=ring(.24,-3.03);for(let j=0;j<12;j++)f([A[j],A[(j+1)%12],[x,.62,-6.2-Math.random()]],j%2?'#ff8b21':'#ffe796');}}
-}
-
-const stars = Array.from({length:150},(_,i)=>[(Math.sin(i*19.71)*0.5+0.5),(Math.sin(i*83.17+2)*0.5+0.5),1+(i%3)*.5]);
-
-function drawBackground(){
-  const sky=g.createLinearGradient(0,0,0,H);
-  sky.addColorStop(0,'#050816'); sky.addColorStop(.46,'#31194f'); sky.addColorStop(1,'#08152d');
-  g.fillStyle=sky; g.fillRect(0,0,W,H);
-
-  // stars
-  g.fillStyle='#ece9ff';
-  for(const [x,y,r] of stars){const sx=((x-cam.a*.07)%1+1)%1*W; g.fillRect(sx,y*H*.65,r,r);}  
-
-  // planet
-  const px=W*.80, py=H*.17, pr=H*.13;
-  const grad=g.createRadialGradient(px-pr*.3,py-pr*.35,0,px,py,pr);
-  grad.addColorStop(0,'#d8bdff'); grad.addColorStop(.52,'#8461ce'); grad.addColorStop(1,'#25174e');
-  g.fillStyle=grad; g.beginPath(); g.arc(px,py,pr,0,Math.PI*2); g.fill();
-  g.strokeStyle='#a891df'; g.lineWidth=7;
-  g.beginPath(); g.ellipse(px,py,pr*1.7,pr*.3,-.28,0,Math.PI*2); g.stroke();
-
-  // floating crystals / rocks silhouettes
-  for(let i=0;i<8;i++){
-    const x=W*(.12+i*.11), y=H*(.22+.03*Math.sin(i*1.7));
-    g.fillStyle='rgba(117,195,255,.08)';
-    g.beginPath(); g.moveTo(x,y); g.lineTo(x+18,y+36); g.lineTo(x-8,y+50); g.lineTo(x-22,y+18); g.closePath(); g.fill();
-  }
-}
-
-function drawField(){
-  faces=[];
-  // Rounded rectangular pitch with recessed goals.
-  const outline=[];
-  for(const [sx,sz,start] of [[1,1,0],[-1,1,Math.PI/2],[-1,-1,Math.PI],[1,-1,Math.PI*1.5]]){
-    for(let i=0;i<=12;i++){const t=start+i*Math.PI/24;outline.push([sx*(halfX-corner)+Math.cos(t)*corner,sz*(halfZ-corner)+Math.sin(t)*corner]);}
-  }
-  function inside(x,z){return Math.hypot(Math.max(0,Math.abs(x)-(halfX-corner)),Math.max(0,Math.abs(z)-(halfZ-corner)))<=corner;}
-  for(let z=-80;z<80;z+=4)for(let x=-52;x<52;x+=4){
-    const on=inside(x+2,z+2), goal=Math.abs(x+2)<goalW&&Math.abs(z+2)<halfZ+goalDepth;
-    const col=on?(Math.floor(z/4)%2===0?'#194d61':'#205b6c'):goal?(z>0?'#603b24':'#213f78'):'#10192e';
-    poly([[x,0,z],[x+4,0,z],[x+4,0,z+4],[x,0,z+4]],col,on?'#2a6070':null,.45);
-  }
-  for(let x=-halfX;x<halfX;x+=4)line([x,.06,0],[Math.min(x+4,halfX),.06,0],'#c4d6ff',2.5);
-  for(let i=0;i<64;i++){const t=i*Math.PI/32,u=(i+1)*Math.PI/32;line([Math.cos(t)*11,.06,Math.sin(t)*11],[Math.cos(u)*11,.06,Math.sin(u)*11],'#c4d6ff',2);}
-  circle3(0,.07,0,.85,'#d7e6ff');
-  function wall(x,z,X,Z){
-    poly([[x,rampR,z],[X,rampR,Z],[X,24,Z],[x,24,z]],'rgba(97,150,255,.055)','rgba(121,180,255,.35)',.7);
-    line([x,rampR,z],[X,rampR,Z],'#42dfff',2.5);line([x,24,z],[X,24,Z],'#a389ed',1.8);
-    
-    const n=wallInfo(x,z),m=wallInfo(X,Z);
-    for(let i=0;i<20;i++){let a=i*Math.PI/40,b=(i+1)*Math.PI/40;let R=rampR;let pt=(X,Z,N,t)=>[X-N.nx*R*(1-Math.sin(t)),R*(1-Math.cos(t)),Z-N.nz*R*(1-Math.sin(t))];poly([pt(x,z,n,a),pt(X,Z,m,a),pt(X,Z,m,b),pt(x,z,n,b)],`hsl(193 38% ${23+i*.65}%)`,'#4c8ca055',.35);}
-
-  }
-  for(let i=0;i<outline.length;i++){
-    const [x,z]=outline[i],[X,Z]=outline[(i+1)%outline.length];
-    const n=Math.max(1,Math.ceil(Math.hypot(X-x,Z-z)/3));
-    for(let j=0;j<n;j++){let a=j/n,b=(j+1)/n,xx=x+(X-x)*a,zz=z+(Z-z)*a,XX=x+(X-x)*b,ZZ=z+(Z-z)*b;
-      if(Math.abs(zz)>halfZ-.01&&Math.abs(ZZ)>halfZ-.01&&Math.abs((xx+XX)/2)<goalW)continue;
-      wall(xx,zz,XX,ZZ);
-    }
-  }
-  for(const side of [-1,1]){
-    const z=side*halfZ,back=side*(halfZ+goalDepth),color=side>0?'#ff8a34':'#43a4ff';
-    for(const x of [-goalW,goalW]){
-      box(x,0,z,.65,goalH,.65,0,color,0,color);
-      poly([[x,0,z],[x,0,back],[x,goalH,back],[x,goalH,z]],color+'18',color+'88');
-      for(let j=0;j<=goalDepth;j+=2)line([x,0,z+side*j],[x,goalH,z+side*j],color+'55');
-    }
-    box(0,goalH,z,goalW*2,.55,.7,0,color,0,color);
-    poly([[-goalW,goalH,z],[goalW,goalH,z],[goalW,goalH,back],[-goalW,goalH,back]],color+'17',color+'77');
-    poly([[-goalW,0,back],[goalW,0,back],[goalW,goalH,back],[-goalW,goalH,back]],color+'20',color);
-    for(let x=-goalW;x<=goalW;x+=2)line([x,0,back],[x,goalH,back],color+'77');
-    for(let y=0;y<=goalH;y+=1)line([-goalW,y,back],[goalW,y,back],color+'77');
-    for(let y=goalH;y<24;y+=2)poly([[-goalW,y,z],[goalW,y,z],[goalW,Math.min(y+2,24),z],[-goalW,Math.min(y+2,24),z]],'#769ce712','#769ce744');
-  }
-  // transparent roof boundary
-  for(let x=-32;x<=32;x+=16)line([x,24,-54],[x,24,54],'#8a9ac733',.7);
-  for(let z=-48;z<=48;z+=16)line([-34,24,z],[34,24,z],'#8a9ac733',.7);
-  // boost pads
-  for(const p of pads){
-    ring3(p.x,.05,p.z,p.big?1.55:.88,p.big?1.08:.55,p.t>0?'#47505f':'#a2671c','#ffe381');
-    circle3(p.x,.08,p.z,p.big?1.1:.56,p.t>0?'#4b5563':'#ffd24f');
-  }
-  // car shadows and ball shadow
-  circle3(ball.x,.1,ball.z,2.1,'rgba(10,18,35,.56)');
-}
-
-function drawScene(){
-  if(!playing){cam={x:0,y:5,z:-12,a:0,tilt:.16};drawBackground();faces=[];for(let x=-28;x<28;x+=4)for(let z=-10;z<28;z+=4)poly([[x,0,z],[x+4,0,z],[x+4,0,z+4],[x,0,z+4]],"#14223c","#354365",.5);const preview=makeCar(4.5,2,performance.now()*.00025,profile.color,"Thunder");drawCar(preview,false);paintFaces();return;}
-  const targetA = ballCam ? Math.atan2(ball.x-car.x, ball.z-car.z) : car.wall ? Math.atan2(car.wall.nx,car.wall.nz) : car.a;
-  cam.a += normAng(targetA-cam.a)*.12;
-  const tx=clamp(car.x-Math.sin(cam.a)*11.5,-halfX-6,halfX+6), tz=car.z-Math.cos(cam.a)*11.5;
-  cam.x += (tx-cam.x)*.18; cam.z += (tz-cam.z)*.18; cam.y += (car.y+(7.7-3.2*Math.sin(car.tilt||0))-cam.y)*.14;
-  // Keep the camera inside the same curved collision volume as the ball.
-  const cn=wallInfo(cam.x,cam.z);if(!goalOpening(cam.x,cam.z,cam.y+.5)){
-    const over=Math.max(0,cn.d-(corner-1.0));cam.x-=cn.nx*over;cam.z-=cn.nz*over;
-    const rn=wallInfo(cam.x,cam.z);cam.y=Math.max(cam.y,rampHeight(rn.d)+1.2);
-  }cam.y=clamp(cam.y,1.5,23.1);
-
-  const flat=Math.max(.5,Math.hypot(car.x-cam.x,car.z-cam.z));
-  cam.tilt=(cam.tilt??.22)+(clamp(Math.atan2(cam.y-car.y-1.1,flat)*.48,-.55,.65)-(cam.tilt??.22))*.12;
-  drawBackground();
-  drawField();
-  drawCar(bot,false);
-  drawCar(car,boostOn&&playing&&!paused&&car.boost>0);
-
-  // ball as separate face object
-  const bp=project([ball.x,ball.y,ball.z]);
-  if(bp.z>.4) faces.push({type:'ball',p:bp,r:2.1*W*.82/bp.z,z:bp.z});
-
-  paintFaces();
-  if(!$ ("stats").hidden&&!finished)renderStats();
-  updateHUD();
-}
-function paintFaces(){
-  faces.sort((a,b)=>b.z-a.z);
-  for(const f of faces){
-    if(f.type==='ball'){
-      const {x,y}=f.p, r=f.r;
-      if(r>W*2) continue;
-      g.save();g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.clip();
-      const gr=g.createRadialGradient(x-r*.35,y-r*.42,r*.04,x,y,r);
-      gr.addColorStop(0,'#ffffff');gr.addColorStop(.38,'#dbe6ef');gr.addColorStop(.77,'#8a9eb2');gr.addColorStop(1,'#33445d');g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r);
-      const spin=ball.angle||0,ca=Math.cos(spin),sa=Math.sin(spin);
-      function sphere(lat,lon){const a=Math.cos(lat)*Math.cos(lon),b=Math.sin(lat),c=Math.cos(lat)*Math.sin(lon);return [a,b*ca-c*sa,b*sa+c*ca];}
-      const panels=[];for(let j=0;j<8;j++)for(let i=0;i<12;i++){const a=-Math.PI/2+j*Math.PI/8,b=a+Math.PI/8,l=i*Math.PI/6,m=l+Math.PI/6;const v=[sphere(a,l),sphere(a,m),sphere(b,m),sphere(b,l)];const depth=v.reduce((n,p)=>n+p[2],0)/4;if(v.some(p=>p[2]<0))continue;panels.push({v,depth,i,j});}
-      panels.sort((a,b)=>a.depth-b.depth);for(const p of panels){const light=Math.max(0,Math.min(1,.35+p.depth*.55-p.v[0][0]*.15+p.v[0][1]*.15));const dark=(p.i+2*p.j)%5===0;const k=Math.round((dark?55:140)+light*(dark?65:100));g.beginPath();p.v.forEach((v,i)=>{const X=x+v[0]*r,Y=y-v[1]*r;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();g.fillStyle=`rgb(${k},${Math.min(255,k+12)},${Math.min(255,k+25)})`;g.fill();g.strokeStyle='#26394b';g.lineWidth=Math.max(.55,r*.025);g.stroke();if(dark){const u=p.v.reduce((n,v)=>n+v[0],0)/4,v=p.v.reduce((n,v)=>n+v[1],0)/4;g.beginPath();g.arc(x+u*r,y-v*r,r*.045*Math.sqrt(p.depth),0,Math.PI*2);g.fillStyle='#78eaff';g.fill();}}
-      const shine=g.createRadialGradient(x-r*.35,y-r*.42,0,x-r*.35,y-r*.42,r*.5);shine.addColorStop(0,'#ffffff88');shine.addColorStop(1,'#ffffff00');g.fillStyle=shine;g.fillRect(x-r,y-r,2*r,2*r);g.restore();
-      g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.lineWidth=Math.max(1,r*.025);g.strokeStyle='#b8cce1';g.stroke();
-      continue;
-    }
-    g.globalAlpha=f.alpha??1;
-    g.beginPath(); g.moveTo(f.p[0].x,f.p[0].y);
-    for(const p of f.p.slice(1)) g.lineTo(p.x,p.y);
-    if(f.fill){g.closePath(); g.fillStyle=f.fill; g.fill();}
-    if(f.stroke){g.strokeStyle=f.stroke; g.lineWidth=f.width; g.stroke();}
-    g.globalAlpha=1;
-  }
-
-}
-function updateHUD(){
-  $('blue').textContent=score[0];
-  $('orange').textContent=score[1];
-  $('time').textContent = clock<=0 ? 'OT' : `${Math.floor(clock/60)}:${String(Math.floor(clock%60)).padStart(2,'0')}`;
-  $('boostAmount').textContent = Math.round(car.boost);
-  $('fill').style.width = car.boost+'%'; $('bar').setAttribute('aria-valuenow',Math.round(car.boost));
-  $('msg').textContent = notice;
-  $('cam').textContent = ballCam ? 'BALL CAM' : 'CAR CAM';
-}
-
-
-const baseProfile={name:'RocketPlayer',avatar:'🐉',banner:'#253c69',title:'Esordiente',color:'#2c8fff',xp:0,wins:0,losses:0,goals:0,saves:0};let profile={...baseProfile};try{Object.assign(profile,JSON.parse(localStorage.getItem('rca-profile')||'{}'))}catch(e){}
-function save(){try{localStorage.setItem('rca-profile',JSON.stringify(profile))}catch(e){}}
-function levelInfo(){let l=1,x=profile.xp;const need=n=>n<=5?500:n<=10?1000:n<=20?2500:n<=30?4000:n<=40?6000:n<=50?8000:n<=60?10000:n<=70?12500:n<=80?15000:n<=90?20000:n<100?25000:50000;while(l<100&&x>=need(l+1)){x-=need(++l)}return {l,x,n:need(l+1)}}
-const titles=[[1,'Esordiente'],[5,'Pilota rookie'],[10,'Attaccante'],[20,'Pilota esperto'],[30,'Rocket Warrior'],[40,'Maestro del turbo'],[50,'Arena Master'],[60,'Rocket Elite'],[70,'Dominatore'],[80,'Campione dell’arena'],[90,'Rocket Legend'],[100,'Rocket God']];
-function refresh(){const v=levelInfo();$('profileBadge').textContent=profile.avatar+' '+profile.name+' · '+profile.title;$('profileBadge').style.background=profile.banner;$('levelText').textContent='LIVELLO '+v.l+' · '+(v.l===100?'MAX':v.x+' / '+v.n+' XP');$('xpFill').style.width=(v.l===100?100:100*v.x/v.n)+'%';}
-function dialog(title,html){$('dialogTitle').textContent=title;$('dialogBody').innerHTML=html;$('dialog').hidden=false}
-$('closeDialog').onclick=()=>$('dialog').hidden=true;
-function lobby(){playing=false;paused=false;finished=false;notice='';boostOn=false;for(const k in keys)keys[k]=false;$('stats').hidden=true;$('dialog').hidden=true;$('menu').style.display='flex';for(const id of ['hud','boostWrap','help','pause','leave','msg'])$(id).style.display='none';refresh()}
-let selectedDifficulty=0;
-function launch(){resetGame();difficulty=selectedDifficulty;playing=true;car.color=profile.color;$('dialog').hidden=true;$('stats').hidden=true;$('endButtons').hidden=true;$('statsTitle').textContent='TABELLONE';$('mvp').textContent='';$('statsHint').textContent='Premi TAB per chiudere';$('menu').style.display='none';for(const id of ['hud','boostWrap','help','pause','leave','msg'])$(id).style.display='';$('leave').hidden=false;document.activeElement?.blur()}
-$('start').onclick=()=>{dialog('PLAY',$('playTemplate').innerHTML);$('difficulty').selectedIndex=selectedDifficulty;$('launch').onclick=()=>{selectedDifficulty=$('difficulty').selectedIndex;launch()}};
-$('profileBtn').onclick=()=>{dialog('PROFILO',`<label>Nome<input id="nick" maxlength="24"></label><label>Avatar<select id="avatar">${['🐉','🐺','🤖','🐆','⚡'].map(x=>'<option>'+x+'</option>').join('')}</select></label><label>Sfondo<input id="banner" type="color"></label><label>Titolo<select id="titleSelect"></select></label><p>Vittorie: ${profile.wins} · Gol: ${profile.goals} · Parate: ${profile.saves}</p><button id="saveProfile">SALVA</button>`);$('nick').value=profile.name;$('avatar').value=profile.avatar;$('banner').value=profile.banner;for(const [l,t] of titles)if(l<=levelInfo().l)$('titleSelect').add(new Option(t,t));$('titleSelect').value=profile.title;$('saveProfile').onclick=()=>{profile.name=$('nick').value.trim()||'RocketPlayer';profile.avatar=$('avatar').value;profile.banner=$('banner').value;profile.title=$('titleSelect').value;save();refresh();$('dialog').hidden=true}};
-$('garageBtn').onclick=()=>{dialog('GARAGE','<p>Thunder · auto equipaggiata</p><label>Colore carrozzeria<input id="paint" type="color"></label><small>Gli altri modelli arriveranno nei prossimi aggiornamenti.</small>');$('paint').value=profile.color;$('paint').oninput=()=>{profile.color=$('paint').value;save()}};
-$('workBtn').onclick=()=>dialog('OFFICINA','<p>Assemblaggio auto: in sviluppo.</p>');$('inventoryBtn').onclick=()=>dialog('INVENTARIO','<p>La raccolta dei pezzi non è ancora attiva.</p>');$('rewardsBtn').onclick=()=>dialog('RICOMPENSE',titles.map(([l,t])=>`<div style="padding:5px">${l<=levelInfo().l?'✓':'🔒'} Livello ${l} · ${t}</div>`).join(''));
-$('leave').onclick=()=>{if(confirm('Tornare alla lobby? La partita non assegnerà XP.'))lobby()};$('again').onclick=launch;$('back').onclick=lobby;
-function finishMatch(){if(finished)return;finished=true;clock=0;const win=score[0]>score[1];profile.xp+=win?400:150;profile[win?'wins':'losses']++;profile.goals+=stats[0].goals;profile.saves+=stats[0].saves;save();notice='';renderStats();$('statsTitle').textContent=win?'VITTORIA!':'SCONFITTA';$('mvp').textContent=stats[0].pts===stats[1].pts?'MVP A PARI MERITO':stats[0].pts>stats[1].pts?'★ MVP: '+profile.name:'★ MVP: CPU';$('statsHint').textContent='Risultato: '+score.join(' – ')+' · +'+(win?400:150)+' XP';$('endButtons').hidden=false;$('stats').hidden=false;}
-lobby();
-let last=performance.now();
-function loop(now){const dt=Math.min(.04,(now-last)/1000);last=now;const n=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<n;i++)step(dt/n);drawScene();requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
-</script>
+  <div id="loading" role="status">Caricamento della scena 3D…</div>
 </body>
 </html>
