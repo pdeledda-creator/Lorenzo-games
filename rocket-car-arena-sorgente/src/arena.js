@@ -1,4 +1,4 @@
-export const field = { x: 46, z: 68, height: 26, corner: 12, ramp: 8, goalWidth: 16, goalHeight: 12, goalDepth: 12 };
+export const field = { x: 50, z: 74, height: 26, corner: 12, ramp: 8, goalWidth: 16, goalHeight: 12, goalDepth: 12 };
 export const ballRadius = 2.1;
 
 export function makePads() {
@@ -78,19 +78,26 @@ export function arenaMesh() {
 
     const end = Math.sign(a[1]) * (z + goalDepth);
     const tunnel = ([px], y) => [px, y, end];
-    quad(floorA, floorB, tunnel(b, 0), tunnel(a, 0), 'goalFloor');
+    const entryA = point(a, [0, 0]), entryB = point(b, [0, 0]);
+    quad(floorA, floorB, entryB, entryA, 'goalFloor');
+    quad(entryA, entryB, tunnel(b, 0), tunnel(a, 0), 'goalFloor');
     quad(tunnel(b, 0), tunnel(b, goalHeight), tunnel(a, goalHeight), tunnel(a, 0), 'net');
     quad(point(b, [0, goalHeight]), point(a, [0, goalHeight]),
       tunnel(a, goalHeight), tunnel(b, goalHeight), 'net');
 
     for (const edge of [a, b]) {
       const top = point(edge, [0, goalHeight]);
+      const base = point(edge, [0, 0]);
+      const normal = -Math.sign(edge[0]);
+      // Close the side of the ramp with one fan, then continue the net from the post.
       for (let j = 1; j < lower.length; j++) {
-        quad(point(edge, lower[j - 1]), point(edge, lower[j]), top, top, 'goalSide', -Math.sign(edge[0]));
+        quad(point(edge, lower[j - 1]), point(edge, lower[j]), base, base, 'goalSide', normal);
       }
-      quad(point(edge, [0, ramp]), tunnel(edge, 0), tunnel(edge, goalHeight), top, 'net', -Math.sign(edge[0]));
       const rampTop = point(edge, [0, ramp]);
-      quad(point(edge, lower[0]), tunnel(edge, 0), rampTop, rampTop, 'goalSide', -Math.sign(edge[0]));
+      const rear = tunnel(edge, 0);
+      const rearTop = tunnel(edge, goalHeight);
+      quad(base, rear, rearTop, rampTop, 'net', normal);
+      quad(rampTop, rearTop, top, top, 'net', normal);
     }
   }
   return { vertices: new Float32Array(vertices), indices: new Uint32Array(indices), parts: surfaces };

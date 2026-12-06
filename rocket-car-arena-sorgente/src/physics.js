@@ -3,17 +3,21 @@ import { Vector3, Quaternion, Matrix4, MathUtils } from 'three';
 import { arenaMesh, ballRadius, field, goalTeam, makePads } from './arena.js';
 
 export const stepTime = 1 / 120;
+export const regulationSeconds = 180;
 const supportRadius = 1.24;
 const up = new Vector3(0, 1, 0);
 const vector = ({ x, y, z }) => new Vector3(x, y, z);
 const clamp = MathUtils.clamp;
 const blankStats = () => ({ pts: 0, goals: 0, saves: 0, shots: 0, touches: 0 });
+const forwardAcceleration = 36;
+const boostAcceleration = 50;
+const maxCarSpeed = 68;
 const levels = [
-  { power: .43, steer: 1.0, lead: 0, aim: 0, boost: false, jump: false },
-  { power: .60, steer: 1.5, lead: .10, aim: 1, boost: false, jump: false },
-  { power: .77, steer: 1.9, lead: .22, aim: 3, boost: true, jump: false },
-  { power: .90, steer: 2.4, lead: .33, aim: 4, boost: true, jump: true },
-  { power: 1, steer: 2.8, lead: .45, aim: 5, boost: true, jump: true },
+  { power: .65, steer: 1.35, lead: .04, aim: .5, burst: .17, recovery: .90, jumpHeight: 6.5, jumpReach: 3.8 },
+  { power: .74, steer: 1.62, lead: .12, aim: 1.5, burst: .24, recovery: .75, jumpHeight: 5.9, jumpReach: 4.8 },
+  { power: .82, steer: 1.92, lead: .21, aim: 2.5, burst: .31, recovery: .60, jumpHeight: 5.3, jumpReach: 5.8 },
+  { power: .91, steer: 2.23, lead: .31, aim: 3.75, burst: .39, recovery: .45, jumpHeight: 4.7, jumpReach: 6.9 },
+  { power: 1, steer: 2.55, lead: .42, aim: 5, burst: .47, recovery: .32, jumpHeight: 4.1, jumpReach: 8 },
 ];
 
 export async function initializePhysics() {
@@ -43,7 +47,8 @@ export class Match {
     this.stats = [blankStats(), blankStats()];
     this.score = [0, 0];
     this.pads = makePads();
-    this.clock = 300;
+    this.clock = regulationSeconds;
+    this.overtime = false;
     this.ticks = 0;
     this.elapsed = 0;
     this.goalDelay = 0;
@@ -62,7 +67,7 @@ export class Match {
       body,
     ));
     return { body, handles: colliders.map(c => c.handle), up: up.clone(), forward: new Vector3(),
-      rotation: new Quaternion(), boost: 33 };
+      rotation: new Quaternion(), previousPosition: new Vector3(), previousRotation: new Quaternion(), boost: 33 };
   }
 
   kickoff() {
@@ -74,6 +79,8 @@ export class Match {
       car.up.copy(up);
       car.rotation.setFromAxisAngle(up, index * Math.PI);
       car.body.setRotation(car.rotation, true);
+      car.previousPosition.copy(car.body.translation());
+      car.previousRotation.copy(car.rotation);
       Object.assign(car, { boost: 33, boosting: false, jumps: 0, airborne: 0,
         grounded: true, detach: 0, ceiling: 0, flip: null, roll: 0, speed: 0, steer: 0 });
     });
@@ -81,6 +88,8 @@ export class Match {
     this.ball.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.ball.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.ball.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+    this.botBoostUntil = 0;
+    this.botBoostReadyAt = this.elapsed;
     this.lastTouch = null;
     this.lastTouchTime = -Infinity;
     this.shot = null;
@@ -147,7 +156,8 @@ export class Match {
       if (car.up.y < -.99) car.up.addScaledVector(car.forward, .025).normalize();
     }
 
-    const steer = controls.steer ?? 0;
+    const requestedSteer = controls.steer ?? 0;
+    const steer = MathUtils.lerp(car.steer, requestedSteer, 1 - Math.exp(-dt * 16));
     const throttle = controls.throttle ?? 0;
     const reverse = velocity.dot(car.forward) < -1.5 ? -1 : 1;
     car.forward.applyAxisAngle(car.up, steer * (car.grounded ? 1.92 * reverse : .93) * dt);
@@ -165,7 +175,7 @@ export class Match {
       const elevation = vector(this.world.gravity).dot(car.up);
       velocity.addScaledVector(car.up, -elevation * dt);
       const forwardSpeed = velocity.dot(car.forward);
-      const acceleration = throttle * forwardSpeed < 0 ? 41 : 29;
+      const acceleration = throttle * forwardSpeed < 0 ? 41 : forwardAcceleration;
       velocity.addScaledVector(car.forward, throttle * acceleration * dt);
       velocity.addScaledVector(car.forward, -forwardSpeed * (1 - Math.exp(-dt * (throttle ? .82 : 1.9))));
     }
@@ -175,7 +185,8 @@ export class Match {
         velocity.addScaledVector(car.up, 12 - velocity.dot(car.up));
         car.jumps = 1;
       } else {
-        const direction = right.clone().multiplyScalar(steer).addScaledVector(car.forward, throttle);
+        const input = controls.flipDirection ?? { steer: requestedSteer, throttle };
+        const direction = right.clone().multiplyScalar(input.steer).addScaledVector(car.forward, input.throttle);
         if (direction.lengthSq() > .01) {
           direction.normalize();
           velocity.addScaledVector(direction, 19);
@@ -192,10 +203,10 @@ export class Match {
     car.boosting = !!controls.boost && car.boost > 0;
     if (car.boosting) {
       car.boost = Math.max(0, car.boost - dt * 30);
-      velocity.addScaledVector(car.forward, dt * 40);
+      velocity.addScaledVector(car.forward, dt * boostAcceleration);
     }
 
-    velocity.clampLength(0, 56);
+    velocity.clampLength(0, maxCarSpeed);
     car.speed = velocity.dot(car.forward);
     car.steer = steer;
     if (!car.grounded && controls.roll) car.roll += dt * 5.2;
@@ -227,14 +238,22 @@ export class Match {
     const intercept = ball.clone().addScaledVector(vector(this.ball.linvel()), level.lead);
     intercept.x = clamp(intercept.x, -field.x + 5, field.x - 5);
     intercept.z = clamp(intercept.z, -field.z - 4, field.z + 4);
-    if (position.distanceTo(ball) > 9) intercept.z += level.aim;
+    const distance = position.distanceTo(ball);
+    if (distance > 9) intercept.z += level.aim;
     const error = Math.atan2(intercept.x - position.x, intercept.z - position.z) - Math.atan2(bot.forward.x, bot.forward.z);
     const turn = Math.atan2(Math.sin(error), Math.cos(error));
+    const canBoost = bot.grounded && bot.boost > 0 && Math.abs(turn) < .24 &&
+      distance > 15 && bot.speed < maxCarSpeed - 4;
+    if (canBoost && this.elapsed >= this.botBoostReadyAt) {
+      this.botBoostUntil = this.elapsed + level.burst;
+      this.botBoostReadyAt = this.botBoostUntil + level.recovery;
+    }
     return {
       steer: clamp(turn * level.steer, -1, 1),
       throttle: level.power * (Math.abs(turn) > 1.25 ? .45 : 1),
-      boost: level.boost && Math.abs(turn) < .20 && position.distanceTo(ball) > 15,
-      jump: level.jump && bot.grounded && ball.y > 4 && position.distanceTo(ball) < 8,
+      boost: canBoost && this.elapsed < this.botBoostUntil,
+      jump: bot.grounded && ball.y > level.jumpHeight &&
+        Math.hypot(ball.x - position.x, ball.z - position.z) < level.jumpReach,
     };
   }
 
@@ -268,6 +287,27 @@ export class Match {
     }
   }
 
+  ballTouchesFloor() {
+    let grounded = false;
+    const low = this.ball.translation().y <= ballRadius + .002;
+    this.world.contactPair(this.ballCollider, this.shell, (manifold, flipped) => {
+      if (grounded || Math.abs(manifold.normal().y) < .98) return;
+      for (let i = 0; i < manifold.numContacts(); i++) {
+        const point = flipped ? manifold.localContactPoint1(i) : manifold.localContactPoint2(i);
+        if (point && Math.abs(point.y) < .02 && (low || manifold.contactDist(i) <= 0)) {
+          grounded = true;
+          return;
+        }
+      }
+    });
+    return grounded;
+  }
+
+  endRegulation() {
+    if (this.score[0] === this.score[1]) this.overtime = true;
+    else this.finished = true;
+  }
+
   step(controls = {}) {
     if (this.finished) return;
     if (this.goalDelay > 0) {
@@ -279,13 +319,14 @@ export class Match {
       return;
     }
     this.elapsed = ++this.ticks * stepTime;
-    this.clock = Math.max(0, 300 - this.elapsed);
-    if (this.clock === 0 && this.score[0] !== this.score[1]) {
-      this.finished = true;
-      return;
-    }
+    this.clock = Math.max(0, regulationSeconds - this.elapsed);
+
     for (const pad of this.pads) pad.cooldown = Math.max(0, pad.cooldown - stepTime);
     const before = this.shot !== null && this.onTarget(this.shot, this.ball.linvel(), this.ball.translation());
+    for (const car of this.cars) {
+      car.previousPosition.copy(car.body.translation());
+      car.previousRotation.copy(car.rotation);
+    }
     this.drive(this.cars[0], controls);
     this.drive(this.cars[1], this.botControls());
     this.world.step(this.events);
@@ -305,7 +346,10 @@ export class Match {
       }
       this.notice = team === 0 ? 'GOL!' : 'GOL AVVERSARIO';
       this.goalDelay = 1.65;
-      if (this.clock === 0) this.finished = true;
+      if (this.overtime) this.finished = true;
+      else if (this.clock === 0) this.endRegulation();
+    } else if (this.clock === 0 && !this.overtime && this.ballTouchesFloor()) {
+      this.endRegulation();
     }
   }
 

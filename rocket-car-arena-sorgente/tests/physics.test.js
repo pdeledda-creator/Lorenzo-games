@@ -2,7 +2,7 @@ import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { field, ballRadius, goalTeam, makePads, arenaMesh } from '../src/arena.js';
-import { initializePhysics, Match } from '../src/physics.js';
+import { initializePhysics, Match, stepTime } from '../src/physics.js';
 
 before(initializePhysics);
 
@@ -17,7 +17,7 @@ function advance(match, count, input = {}) {
 
 test('la mesh contiene raccordi e le ricariche mantengono le posizioni della 0.9', () => {
   const geometry = arenaMesh();
-  assert.deepEqual([2 * field.x, 2 * field.z], [92, 136]);
+  assert.deepEqual([2 * field.x, 2 * field.z], [100, 148]);
   assert.ok(geometry.parts.includes('ramp'));
   assert.ok(geometry.parts.includes('upper'));
   assert.equal(geometry.parts.length * 3, geometry.indices.length);
@@ -110,8 +110,54 @@ test('salto, doppio salto, flip laterale e Air Roll', () => withMatch(match => {
   assert.ok(car.jumps === 2 && car.flip === null && car.body.linvel().y > oldVelocity + 2);
 }));
 
+test('il secondo salto sposta l’auto a sinistra e a destra anche se la freccia viene rilasciata', () => withMatch(match => {
+  match.botControls = () => ({});
+  for (const steer of [1, -1]) {
+    match.kickoff();
+    const car = match.cars[0];
+    advance(match, 20);
+    match.step({ jump: true });
+    advance(match, 24);
+    match.step({ jump: true, flipDirection: { steer, throttle: 0 } });
+    assert.ok(car.flip && car.body.linvel().x * steer > 17);
+    assert.ok(Math.abs(car.body.linvel().z) < .1);
+  }
+}));
+
+test('le auto accelerano da 38 senza turbo e possono superare il vecchio limite di 62', () => withMatch(match => {
+  match.botControls = () => ({});
+  const car = match.cars[0];
+  car.body.setTranslation({ x: -18, y: 1.24, z: -35 }, true);
+  car.body.setLinvel({ x: 0, y: 0, z: 38 }, true);
+  advance(match, 35, { throttle: 1 });
+  assert.ok(car.speed > 38.3);
+  car.body.setLinvel({ x: 0, y: 0, z: 62 }, true);
+  advance(match, 34, { throttle: 1, boost: true });
+  assert.ok(car.speed > 67 && car.speed <= 68);
+}));
+
+test('tutti i bot usano il turbo al primo ingaggio con una progressione regolare', () => {
+  let previousTouch = Infinity, previousBoostTicks = 0;
+  for (let difficulty = 0; difficulty < 5; difficulty++) {
+    withMatch(match => {
+      let ticks = 0, boostTicks = 0;
+      while (!match.stats[1].touches && ticks < 320) {
+        match.step();
+        ticks++;
+        if (match.cars[1].boosting) boostTicks++;
+      }
+      assert.ok(match.stats[1].touches);
+      assert.ok(ticks < previousTouch && boostTicks > previousBoostTicks);
+      if (Number.isFinite(previousTouch)) assert.ok(previousTouch - ticks < 46);
+      previousTouch = ticks;
+      previousBoostTicks = boostTicks;
+    }, difficulty);
+  }
+});
+
 test('il turbo si consuma e una ricarica grande riempie il serbatoio', () => withMatch(match => {
   const car = match.cars[0];
+  car.body.setTranslation({ x: -8, y: 1.24, z: -35 }, true);
   const initial = car.boost;
   advance(match, 30, { boost: true, throttle: 1 });
   assert.ok(car.boost < initial - 6);
@@ -138,11 +184,13 @@ test('le auto collidono tra loro e i contatti con il pallone assegnano due punti
   assert.ok(match.stats[0].pts >= 2 && match.ball.linvel().z > 4);
 }));
 
-test('dopo cinque minuti in parità entra in vigore il golden gol', () => withMatch(match => {
-  match.ticks = 35999;
+test('dopo tre minuti in parità entra in vigore il golden gol', () => withMatch(match => {
+  assert.equal(match.clock, 180);
+  advance(match, 20);
+  match.ticks = Math.round(180 / stepTime) - 1;
   match.step();
   assert.equal(match.clock, 0);
-  assert.ok(!match.finished);
+  assert.ok(!match.finished && match.overtime);
   match.lastTouch = 0;
   match.ball.setTranslation({ x: 0, y: 3, z: field.z + ballRadius + .4 }, true);
   match.step();
@@ -174,7 +222,55 @@ test('il timer chiude con una squadra avanti, e l’autogol non aggiunge punti p
   assert.deepEqual(match.stats.map(s => s.pts), [0, 0]);
   advance(match, 205);
   assert.equal(match.kickoffCount, 2);
-  match.ticks = 35999;
+  advance(match, 20);
+  match.ticks = Math.round(180 / stepTime) - 1;
   match.step();
   assert.ok(match.finished);
+}));
+
+test('a 0:00 l’azione continua in aria e il primo contatto col pavimento chiude la partita', () => withMatch(match => {
+  match.score[0] = 1;
+  match.ticks = Math.round(180 / stepTime) - 1;
+  match.ball.setTranslation({ x: 0, y: 7, z: 0 }, true);
+  advance(match, 20, { throttle: 1 });
+  assert.equal(match.clock, 0);
+  assert.ok(!match.finished && !match.overtime);
+  assert.ok(match.cars[0].speed > 0);
+  advance(match, 180);
+  assert.ok(match.finished);
+}));
+
+test('un gol a 0:00 conta e porta ai supplementari se pareggia il risultato', () => withMatch(match => {
+  match.score[1] = 1;
+  match.ticks = Math.round(180 / stepTime) - 1;
+  match.ball.setTranslation({ x: 0, y: 5, z: field.z + ballRadius - .5 }, true);
+  match.ball.setLinvel({ x: 0, y: 0, z: 24 }, true);
+  advance(match, 8);
+  assert.deepEqual(match.score, [1, 1]);
+  assert.ok(match.overtime && !match.finished);
+  advance(match, 205);
+  match.ball.setTranslation({ x: 0, y: 5, z: field.z + ballRadius + .5 }, true);
+  match.step();
+  assert.ok(match.finished);
+}));
+
+test('il raccordo della porta ferma la palla e lascia libera l’apertura', () => withMatch(match => {
+  const z = field.z - 1.5;
+  const direction = new Vector3(1, 0, 0);
+  const panel = match.ray(new Vector3(field.goalWidth - 3, 1, z), direction, 5);
+  assert.ok(panel && Math.abs(panel.timeOfImpact - 3) < .02);
+  const open = match.ray(new Vector3(field.goalWidth - 3, 6, z), direction, 5);
+  assert.equal(open, null);
+}));
+
+test('la sterzata raggiunge il comando gradualmente e ritorna al centro', () => withMatch(match => {
+  const car = match.cars[0];
+  match.step({ steer: 1 });
+  assert.ok(car.steer > 0 && car.steer < .2);
+  advance(match, 20, { steer: 1 });
+  assert.ok(car.steer > .9);
+  match.step();
+  assert.ok(car.steer > .7 && car.steer < .9);
+  advance(match, 27);
+  assert.ok(car.steer < .04);
 }));

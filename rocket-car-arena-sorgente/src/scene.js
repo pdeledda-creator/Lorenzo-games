@@ -212,6 +212,26 @@ function paintGoalFloor() {
   return material;
 }
 
+function goalRampMaterial() {
+  const material = new T.MeshStandardMaterial({ color: 0x182634, side: T.DoubleSide, roughness: .66 });
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 rampPoint;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\n rampPoint = position;',
+    );
+    shader.fragmentShader = 'varying vec3 rampPoint;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>', `
+      #include <color_fragment>
+      vec3 team = rampPoint.z < 0. ? vec3(.035,.22,.52) : vec3(.56,.12,.028);
+      float distanceToPost = ${field.z.toFixed(2)} - abs(rampPoint.z);
+      float postBlend = 1. - smoothstep(.1, 3.8, distanceToPost);
+      float line = 1. - smoothstep(.04, .15, abs(distanceToPost - .34));
+      diffuseColor.rgb = mix(diffuseColor.rgb, team * .48, postBlend);
+      diffuseColor.rgb += team * line * .74;
+    `);
+  };
+  return material;
+}
+
 function goalFrames(group, structure, steel) {
   const { z, goalWidth: w, goalHeight: h, goalDepth: depth } = field;
   for (const sign of [-1, 1]) {
@@ -262,7 +282,7 @@ function surfaceMeshes(group, geometry) {
   const shell = arenaWallMaterial();
   const materials = {
     floor, ramp: floor, goalFloor: paintGoalFloor(),
-    goalSide: new T.MeshStandardMaterial({ color: 0x162331, side: T.DoubleSide, roughness: .68 }),
+    goalSide: goalRampMaterial(),
     net: shaderNet, wall: shell, upper: shell,
   };
   const buckets = {};
@@ -443,7 +463,7 @@ export class GameView {
     this.showcase.paint.color.set(color);
   }
 
-  render(dt, match, ballCam, frozen, preview) {
+  render(dt, match, ballCam, frozen, preview, blend) {
     const width = this.canvas.clientWidth, height = this.canvas.clientHeight;
     const resized = width !== this.width || height !== this.height;
     if (frozen && this.frozen && !resized) return;
@@ -485,8 +505,8 @@ export class GameView {
     }
     match.cars.forEach((car, i) => {
       const model = this.cars[i];
-      model.root.position.copy(car.body.translation());
-      model.root.quaternion.copy(car.rotation);
+      model.root.position.lerpVectors(car.previousPosition, car.body.translation(), blend);
+      model.root.quaternion.slerpQuaternions(car.previousRotation, car.rotation, blend);
       model.animate(dt, car.speed, car.steer, car.boosting, this.time);
     });
     this.ball.position.copy(match.ball.translation());

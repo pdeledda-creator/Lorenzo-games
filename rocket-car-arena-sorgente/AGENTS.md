@@ -9,3 +9,4 @@
 - Usare modelli, ambientazioni e asset originali. Rispettare il perimetro di versione per nuove modalità, cataloghi e ricompense.
 - Prima di dichiarare concluso un aggiornamento, eseguire `npm test`, `npm run build` e `npm run test:browser`. Verificare la scena renderizzata, l’avvio della partita e le funzionalità cambiate nel browser.
 - Spiegare i cambiamenti in italiano con parole semplici. Indicare verifica svolta, limiti osservati e qualunque decisione significativa presa durante lo sviluppo.
+- Per le uscite pubbliche, incrementare la numerazione da Alpha 1.1 a 1.2, 1.3 e così via. Passare alla 2.0 quando il cambiamento lo giustifica e il proprietario del progetto lo concorda. Aggiornare insieme il numero mostrato nella lobby, i metadati del pacchetto, la documentazione e i nomi degli ZIP.

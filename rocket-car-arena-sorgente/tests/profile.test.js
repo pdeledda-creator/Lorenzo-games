@@ -4,7 +4,7 @@ import { applyMatchResult, levelInfo, parseProfile, readProfile } from '../src/p
 import { equippedGoalEffect, goalEffects, unlockedGoalEffects } from '../src/goal-effects.js';
 import { defaultKeys, readBindings } from '../src/input.js';
 
-test('la Alpha 1.0 recupera integralmente un profilo valido della 0.9', () => {
+test('la Alpha 1.1 recupera integralmente un profilo valido della 0.9', () => {
   const legacy = { name:'Pilota 09', avatar:'🤖', banner:'#213aab', title:'Pilota rookie',
     color:'#fff123', xp:4000, wins:10, losses:1, goals:31, saves:5 };
   assert.deepEqual(readProfile({ getItem: key => key === 'rca-profile' ? JSON.stringify(legacy) : null }), legacy);

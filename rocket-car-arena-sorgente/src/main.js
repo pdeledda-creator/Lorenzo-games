@@ -1,5 +1,5 @@
 import { arenaMesh, makePads } from './arena.js';
-import { initializePhysics, Match, stepTime } from './physics.js';
+import { initializePhysics, Match, regulationSeconds, stepTime } from './physics.js';
 import { GameView } from './scene.js';
 import { applyMatchResult, avatars, levelInfo, parseProfile, profileKey, readProfile, titles } from './profile.js';
 import { goalEffects, equippedGoalEffect, unlockedGoalEffects } from './goal-effects.js';
@@ -15,7 +15,7 @@ const difficultyNames = ['STARTER', 'ROOKIE', 'PRO', 'ELITE', 'GOD'];
 const formatNumber = new Intl.NumberFormat('it-IT');
 let profile = readProfile(localStorage);
 let keys = readBindings(localStorage);
-let view, match, bindAction, difficulty = 0, boost = false, jumping = false;
+let view, match, bindAction, difficulty = 0, boost = false, pendingJump = null;
 let ballCam = false, lastKickoff = 0, showBoard = false, finished = false, paused = false;
 let accumulator = 0;
 let previewEffect, seenGoals = 0;
@@ -44,7 +44,9 @@ function refreshGuide() {
   $('control-guide').replaceChildren(
     document.createTextNode([k('forward'), k('reverse'), k('left'), k('right')].join(' ') + ' Guida · ' + k('boost') + ' Turbo'),
     document.createElement('br'),
-    document.createTextNode(k('jump') + ' Salto / Flip · ' + k('roll') + ' Air Roll'),
+    document.createTextNode(k('jump') + ' Salto / Doppio salto · ' + k('roll') + ' Air Roll'),
+    document.createElement('br'),
+    document.createTextNode('Flip · ' + k('jump') + ' al secondo salto + direzione'),
     document.createElement('br'),
     document.createTextNode(k('camera') + ' Visuale · ' + k('board') + ' Statistiche · ' + k('pause') + ' Pausa'),
   );
@@ -59,7 +61,8 @@ function launch() {
   view.goalBurst.stop();
   view.setPaint(profile.color);
   lastKickoff = match.kickoffCount;
-  ballCam = boost = jumping = showBoard = finished = paused = false;
+  ballCam = boost = showBoard = finished = paused = false;
+  pendingJump = null;
   held.clear();
   accumulator = 0;
   if (panel.open) panel.close();
@@ -93,7 +96,7 @@ function togglePause() {
   if (!match || finished || match.finished) return;
   paused = !paused;
   held.clear();
-  jumping = false;
+  pendingJump = null;
   accumulator = 0;
   if (paused) pausePanel.showModal();
   else {
@@ -104,7 +107,7 @@ function togglePause() {
 
 function updateHud() {
   const seconds = Math.ceil(match.clock);
-  $('clock').textContent = seconds ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : 'OT';
+  $('clock').textContent = seconds ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : match.overtime ? 'OT' : '0:00';
   $('blue-score').textContent = match.score[0];
   $('orange-score').textContent = match.score[1];
   const amount = Math.round(match.cars[0].boost);
@@ -258,7 +261,7 @@ function openPanel(section) {
     profile: 'PROFILO', rewards: 'RICOMPENSE', settings: 'IMPOSTAZIONI' };
   $('panel-title').textContent = names[section];
   if (section === 'play') {
-    panelBody.innerHTML = '<p>1v1 contro il computer · 5 minuti</p><label>Difficoltà <select id="difficulty"></select></label>' +
+    panelBody.innerHTML = `<p>1v1 contro il computer · ${regulationSeconds / 60} minuti</p><label>Difficoltà <select id="difficulty"></select></label>` +
       '<button class="primary" id="start-match">Inizia partita</button>';
     for (const [index, name] of difficultyNames.entries()) $('difficulty').add(new Option(name, index));
     $('difficulty').selectedIndex = difficulty;
@@ -350,6 +353,14 @@ $('again').onclick = launch;
 $('close-goal-preview').onclick = closeGoalPreview;
 $('replay-goal-effect').onclick = () => view.goalBurst.start(previewEffect);
 
+function driveDirection() {
+  const pressed = action => Number(held.has(keys[action]));
+  return {
+    throttle: pressed('forward') - pressed('reverse'),
+    steer: pressed('left') - pressed('right'),
+  };
+}
+
 addEventListener('keydown', event => {
   if (panel.open && bindAction) {
     event.preventDefault();
@@ -390,7 +401,7 @@ addEventListener('keydown', event => {
     if (showBoard) drawBoard();
   }
   if (event.code === keys.camera) ballCam = !ballCam;
-  if (event.code === keys.jump && match.goalDelay <= 0) jumping = true;
+  if (event.code === keys.jump && match.goalDelay <= 0) pendingJump = driveDirection();
   if (event.code === keys.boost && match.goalDelay <= 0) boost = !boost;
 });
 addEventListener('keyup', event => held.delete(event.code));
@@ -406,16 +417,14 @@ function frame(now) {
   lastTime = now;
   if (match && !paused && !finished) {
     accumulator += delta;
-    const pressed = action => Number(held.has(keys[action]));
     while (accumulator >= stepTime && !match.finished) {
       const car = match.cars[0];
       match.step({
-        throttle: pressed('forward') - pressed('reverse'),
-        steer: pressed('left') - pressed('right'),
-        roll: pressed('roll'), jump: jumping, boost,
+        ...driveDirection(),
+        roll: held.has(keys.roll), jump: pendingJump !== null, flipDirection: pendingJump, boost,
       });
       if (car.boost <= 0) boost = false;
-      jumping = false;
+      pendingJump = null;
       accumulator -= stepTime;
       if (lastKickoff !== match.kickoffCount) {
         lastKickoff = match.kickoffCount;
@@ -435,7 +444,8 @@ function frame(now) {
       lastBoard = now;
     }
   }
-  view.render(delta, match, ballCam, paused || finished, previewEffect);
+  const blend = paused || match?.finished ? 1 : Math.min(1, accumulator / stepTime);
+  view.render(delta, match, ballCam, paused || finished, previewEffect, blend);
   requestAnimationFrame(frame);
 }
 

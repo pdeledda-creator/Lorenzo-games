@@ -68,10 +68,15 @@ try {
 
   await page.locator('#play').click();
   assert.deepEqual(await page.locator('#difficulty option').allTextContents(), ['STARTER', 'ROOKIE', 'PRO', 'ELITE', 'GOD']);
-  await page.locator('#start-match').click();
+  await page.getByText('1v1 contro il computer · 3 minuti').waitFor();
+  const initialClock = await page.locator('#start-match').evaluate(button => {
+    button.click();
+    return document.getElementById('clock').textContent;
+  });
+  assert.equal(initialClock, '3:00');
   await page.locator('#match-ui').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#arena-name').innerText(), 'Dark Galaxy');
-  await page.waitForFunction(() => document.getElementById('clock').textContent !== '5:00');
+  await page.waitForFunction(() => document.getElementById('clock').textContent !== '3:00');
   if (captures) await page.screenshot({ path: join(captures, 'partita.png'), timeout: 65_000 });
 
   await page.keyboard.press('KeyL');
@@ -89,9 +94,13 @@ try {
   await page.keyboard.press('KeyB');
   await page.waitForFunction(initial => Number(document.getElementById('boost-count').textContent) < initial - 3, fuel);
   await page.keyboard.press('KeyB');
-  await page.keyboard.press('AltRight');
-  await page.keyboard.press('AltRight');
   await page.keyboard.up('ArrowUp');
+  assert.match(await page.locator('#control-guide').innerText(), /Flip.*secondo salto/);
+  await page.keyboard.press('AltRight');
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.press('AltRight');
+  await page.keyboard.up('ArrowRight');
   await page.keyboard.press('Space');
   await page.getByRole('dialog', { name: 'PAUSA' }).waitFor();
   const frozen = await page.locator('#clock').innerText();

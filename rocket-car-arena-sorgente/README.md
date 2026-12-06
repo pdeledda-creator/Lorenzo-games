@@ -1,4 +1,4 @@
-# Rocket Car Arena · Alpha 1.0
+# Rocket Car Arena · Alpha 1.1
 
 ## Avvio su Mac
 
@@ -19,9 +19,9 @@ Apri **Ricompense → Esplosioni gol** e usa **Anteprima** per vedere anche gli 
 
 ## Profili già esistenti
 
-Usando lo stesso indirizzo, la stessa porta e lo stesso profilo del browser della 0.9, la Alpha 1.0 legge i dati locali automaticamente. Se aprivi la 0.9 con doppio clic sul file HTML, il browser conserva quei dati in uno spazio diverso.
+Usando lo stesso indirizzo, la stessa porta e lo stesso profilo del browser della 0.9, la Alpha 1.1 legge i dati locali automaticamente. Se aprivi la 0.9 con doppio clic sul file HTML, il browser conserva quei dati in uno spazio diverso.
 
-Per trasferire quel profilo, apri la vecchia pagina **originale** nello stesso browser di prima. Nella console degli strumenti per sviluppatori digita `localStorage.getItem('rca-profile')` e premi Invio. Se il risultato è `null`, quel browser non trova un salvataggio per la pagina aperta. In Chrome, quando il risultato contiene il tuo profilo, digita `copy(localStorage.getItem('rca-profile'))` per copiare il JSON negli appunti. Salvalo in un file di testo semplice chiamato `rca-profile.json`. Apri **Profilo → Importa JSON** nella Alpha 1.0, scegli quel file e conferma la sostituzione. Usa **Esporta JSON** quando vuoi conservare un backup.
+Per trasferire quel profilo, apri la vecchia pagina **originale** nello stesso browser di prima. Nella console degli strumenti per sviluppatori digita `localStorage.getItem('rca-profile')` e premi Invio. Se il risultato è `null`, quel browser non trova un salvataggio per la pagina aperta. In Chrome, quando il risultato contiene il tuo profilo, digita `copy(localStorage.getItem('rca-profile'))` per copiare il JSON negli appunti. Salvalo in un file di testo semplice chiamato `rca-profile.json`. Apri **Profilo → Importa JSON** nella Alpha 1.1, scegli quel file e conferma la sostituzione. Usa **Esporta JSON** quando vuoi conservare un backup.
 
 ## Dove si trova il codice
 

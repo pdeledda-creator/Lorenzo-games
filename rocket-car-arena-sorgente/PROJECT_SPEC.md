@@ -4,17 +4,17 @@
 
 Rocket Car Arena è un gioco di calcio con auto, giocabile nel browser. Ambientazioni, carrozzerie e progressione sono originali. La Alpha 0.9 usava Canvas 2D con proiezione manuale e collisioni artigianali. Il file originale integrale è conservato in `original/rocket_car_arena_v09.html`.
 
-La Alpha 1.0 usa Three.js per modelli, materiali, luci e telecamera. Rapier 3D (WebAssembly) simula corpi rigidi, contatti e rotazione del pallone a 120 passi al secondo. Vite avvia e impacchetta il progetto. La grafica e le collisioni condividono la geometria del campo. I profili mantengono il formato e la chiave `rca-profile`. I comandi si salvano separatamente.
+La Alpha 1.1 usa Three.js per modelli, materiali, luci e telecamera. Rapier 3D (WebAssembly) simula corpi rigidi, contatti e rotazione del pallone a 120 passi al secondo. Vite avvia e impacchetta il progetto. La grafica e le collisioni condividono la geometria del campo. I profili mantengono il formato e la chiave `rca-profile`. I comandi si salvano separatamente.
 
 ## Partita
 
 - Visuale 3D in terza persona dietro l’auto. Car Cam segue la direzione dell’auto e Ball Cam inquadra il gioco verso il pallone. La telecamera si accorcia in prossimità delle superfici.
-- Campo di 92 × 136 unità di gioco, con angoli arrotondati. Raccordi continui tra pavimento, pareti e soffitto, percorribili anche dal pallone. Le auto possono guidare sulle pareti e avanzare sul soffitto per un breve periodo prima di cadere.
+- Campo di 100 × 148 unità di gioco, con angoli arrotondati. Raccordi continui tra pavimento, pareti e soffitto, percorribili anche dal pallone. Le auto possono guidare sulle pareti e avanzare sul soffitto per un breve periodo prima di cadere.
 - Porte larghe 32, alte 12 e profonde 12 unità di gioco, percorribili in auto. Un gol vale quando il pallone ha superato completamente la linea all’interno della porta.
-- Collisioni tra tutte le auto e con il pallone. Turbo con ricariche sul campo, salto, doppio salto, flip direzionali e Air Roll.
-- Partite da 5 minuti di gioco, seguite da supplementari a golden gol in caso di parità.
+- Collisioni tra tutte le auto e con il pallone. La sterzata entra e si rilascia gradualmente. Turbo con ricariche sul campo, salto, doppio salto, flip direzionali e Air Roll.
+- Partite da 3 minuti di gioco. A 0:00 l’azione continua fino al contatto della palla con il pavimento o a un gol. Se il risultato è in parità, si passa ai supplementari a golden gol.
 - Modalità previste: 1v1, 2v2, 3v3, 4v4, allenamento libero e partita personalizzata. Gli altri giocatori sono inizialmente controllati dal computer. Multiplayer in una fase successiva. Nessun torneo.
-- Difficoltà disponibili dall’inizio: STARTER, ROOKIE, PRO, ELITE e GOD. Crescono velocità di risposta, anticipazione, precisione, uso del turbo e dei salti.
+- Difficoltà disponibili dall’inizio: STARTER, ROOKIE, PRO, ELITE e GOD. Tutti i bot usano il turbo quando sono allineati e lontani dalla palla. Le difficoltà più alte aumentano progressivamente durata e frequenza delle raffiche, velocità di risposta, anticipazione e uso dei salti.
 
 ## Comandi predefiniti e personalizzazione
 
@@ -23,7 +23,7 @@ La Alpha 1.0 usa Three.js per modelli, materiali, luci e telecamera. Rapier 3D (
 | Accelerare, retromarcia e sterzare | Frecce |
 | Attivare o disattivare il turbo | Shift destro |
 | Saltare e fare il doppio salto | Option destro |
-| Flip direzionale | Option destro con una o più frecce al secondo salto |
+| Flip direzionale | Tieni una o più direzioni (anche ← o →) e premi Option destro al secondo salto |
 | Air Roll | Tieni premuto Command destro in aria |
 | Passare da Car Cam a Ball Cam e viceversa | L |
 | Mettere in pausa o riprendere | Spazio |
@@ -78,7 +78,7 @@ Ogni 10 livelli si ottiene un pezzo casuale per la propria auto speciale. Sono p
 | Tocco del pallone | 2 |
 | Autogol | 0 |
 
-Nessun bonus per gol aerei, gol dalla distanza o parate speciali. A fine partita, il giocatore con più punti prestazione riceve il titolo MVP. In caso di parità, la Alpha 1.0 mostra “MVP a pari merito”, come la 0.9. Punti prestazione, XP e punteggio sono grandezze distinte. Gli assist entreranno con le partite a squadre.
+Nessun bonus per gol aerei, gol dalla distanza o parate speciali. A fine partita, il giocatore con più punti prestazione riceve il titolo MVP. In caso di parità, la Alpha 1.1 mostra “MVP a pari merito”, come la 0.9. Punti prestazione, XP e punteggio sono grandezze distinte. Gli assist entreranno con le partite a squadre.
 
 ## Esperienza e livelli
 
@@ -119,6 +119,6 @@ Le esplosioni sono ricompense cosmetiche legate al livello di esperienza. Si pos
 | 22 | Buco nero |
 | 35 | Corona solare |
 
-## Perimetro della Alpha 1.0
+## Perimetro della Alpha 1.1
 
 Motore grafico 3D, Thunder e Inferno dettagliate, pallone con pannelli e rotazione fisica, campo condiviso tra grafica e simulazione, curve percorribili, guida su pareti e soffitto, collisioni, salti, flip, telecamera con anti-attraversamento e 1v1 con cinque difficoltà. L’arena disponibile è Dark Galaxy. Thunder è pilotabile e Inferno è l’auto della CPU. La lobby mantiene i progressi, le modifiche al profilo, i titoli di livello e la vernice. Officina e Inventario sono voci della lobby in attesa dei sistemi completi.
