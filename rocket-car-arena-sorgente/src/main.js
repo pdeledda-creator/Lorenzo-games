@@ -1,3 +1,5 @@
+import { installTouchControls } from './touch.js';
+import { carCatalog, equippedCar } from './car-catalog.js';
 import { arenaMesh, makePads } from './arena.js';
 import { initializePhysics, Match, regulationSeconds, stepTime } from './physics.js';
 import { GameView } from './scene.js';
@@ -19,6 +21,13 @@ let view, match, bindAction, difficulty = 0, boost = false, pendingJump = null;
 let ballCam = false, lastKickoff = 0, showBoard = false, finished = false, paused = false;
 let accumulator = 0;
 let previewEffect, seenGoals = 0;
+let lastAward, awardRemaining = 0;
+
+function canPlay() {
+  return Boolean(match && !paused && !finished && !match.finished);
+}
+
+const touch = installTouchControls($('touch-steering'), $('touch-roll'), canPlay);
 
 function saveProfile() {
   localStorage.setItem(profileKey, JSON.stringify(profile));
@@ -26,6 +35,16 @@ function saveProfile() {
 
 function saveBindings() {
   localStorage.setItem('rca-keys', JSON.stringify(keys));
+}
+
+function currentCar() {
+  return equippedCar(profile.car, levelInfo(profile.xp).level);
+}
+
+function showCar(car) {
+  view.selectShowcase(car.id, profile.color);
+  $('showcase-car').textContent = car.name.toUpperCase();
+  $('showcase-status').textContent = car.id === currentCar().id ? 'AUTO EQUIPAGGIATA' : 'ANTEPRIMA AUTO';
 }
 
 function refreshProfile() {
@@ -37,6 +56,7 @@ function refreshProfile() {
   $('level').textContent = 'LIVELLO ' + level;
   $('xp').textContent = required ? formatNumber.format(xp) + ' / ' + formatNumber.format(required) + ' XP' : 'LIVELLO MASSIMO';
   $('progress').value = required ? xp / required * 100 : 100;
+  showCar(currentCar());
 }
 
 function refreshGuide() {
@@ -58,18 +78,22 @@ function launch() {
   match = new Match(difficulty, geometry);
   view.kickoffCount = 0;
   seenGoals = 0;
+  lastAward = null;
+  awardRemaining = 0;
   view.goalBurst.stop();
-  view.setPaint(profile.color);
+  view.selectPlayerCar(currentCar().id, profile.color);
   lastKickoff = match.kickoffCount;
   ballCam = boost = showBoard = finished = paused = false;
   pendingJump = null;
   held.clear();
+  touch.reset();
   accumulator = 0;
   if (panel.open) panel.close();
   if (pausePanel.open) pausePanel.close();
   document.activeElement?.blur();
   $('lobby').hidden = true;
   $('match-ui').hidden = false;
+  $('match-ui').removeAttribute('data-ended');
   board.hidden = true;
   $('result-actions').hidden = true;
   $('scoreboard-title').textContent = 'TABELLONE';
@@ -85,6 +109,7 @@ function lobby() {
   view.goalBurst.stop();
   paused = false;
   held.clear();
+  touch.reset();
   if (pausePanel.open) pausePanel.close();
   $('match-ui').hidden = true;
   $('lobby').hidden = false;
@@ -96,6 +121,7 @@ function togglePause() {
   if (!match || finished || match.finished) return;
   paused = !paused;
   held.clear();
+  touch.reset();
   pendingJump = null;
   accumulator = 0;
   if (paused) pausePanel.showModal();
@@ -114,12 +140,23 @@ function updateHud() {
   $('boost-count').textContent = amount;
   $('boost-meter').value = amount;
   $('camera-mode').textContent = ballCam ? 'BALL CAM' : 'CAR CAM';
-  if ($('notice').textContent !== match.notice) $('notice').textContent = match.notice;
+  $('touch-camera').setAttribute('aria-pressed', String(ballCam));
+  $('touch-board').setAttribute('aria-pressed', String(showBoard));
+  $('touch-boost').setAttribute('aria-pressed', String(boost));
+  const award = awardRemaining > 0 && (lastAward.kind === 'goals' || !match.notice) ? lastAward : null;
+  const label = award ? (award.kind === 'goals' ? 'GOL' : award.points === 75 ? 'PARATA EPICA' : 'PARATA') : match.notice;
+  const points = award ? '+' + award.points : '';
+  const notice = $('notice');
+  notice.hidden = !label;
+  notice.dataset.award = award?.kind ?? '';
+  if ($('notice-label').textContent !== label) $('notice-label').textContent = label;
+  if ($('notice-points').textContent !== points) $('notice-points').textContent = points;
+  $('notice-points').hidden = !award;
 }
 
 function drawBoard() {
   for (const [i, stats] of match.stats.entries()) {
-    const values = [i === 0 ? profile.name + ' · Thunder' : 'CPU · Inferno',
+    const values = [i === 0 ? profile.name + ' · ' + currentCar().name : 'CPU · Inferno',
       stats.pts, stats.goals, stats.saves, stats.shots, stats.touches];
     $('team-' + i).replaceChildren(...values.map(value => {
       const td = document.createElement('td');
@@ -131,6 +168,8 @@ function drawBoard() {
 
 function finish() {
   finished = true;
+  touch.reset();
+  $('match-ui').setAttribute('data-ended', '');
   const result = applyMatchResult(profile, match.score, match.stats[0]);
   const previousLevel = levelInfo(profile.xp).level;
   profile = result.profile;
@@ -256,10 +295,48 @@ function rewardsPanel() {
   }
 }
 
-function openPanel(section) {
+function garagePanel(previewId) {
+  panelBody.innerHTML = '<label>Auto <select id="garage-car" aria-label="Auto"></select></label>' +
+    '<p class="note" id="garage-car-status" aria-live="polite"></p><button id="equip-car" class="primary">Equipaggia</button>' +
+    '<label>Vernice <input id="paint" type="color"></label>';
+  const select = $('garage-car');
+  const equip = $('equip-car');
+  const level = levelInfo(profile.xp).level;
+  for (const car of carCatalog) select.add(new Option(car.name, car.id));
+  select.value = carCatalog.some(car => car.id === previewId) ? previewId : currentCar().id;
+  const selection = () => carCatalog.find(car => car.id === select.value);
+  const refreshSelection = () => {
+    const car = selection();
+    const equipped = car === currentCar();
+    const locked = level < car.level;
+    $('garage-car-status').textContent = equipped ? 'Equipaggiata' :
+      locked ? 'Si sblocca al livello ' + car.level : 'Disponibile';
+    equip.disabled = equipped || locked;
+    showCar(car);
+  };
+  select.onchange = refreshSelection;
+  equip.onclick = () => {
+    const car = selection();
+    if (level < car.level) return;
+    profile.car = car.id;
+    saveProfile();
+    refreshSelection();
+    select.focus();
+  };
+  $('paint').value = profile.color;
+  $('paint').oninput = () => {
+    profile.color = $('paint').value;
+    view.selectShowcase(selection().id, profile.color);
+    saveProfile();
+  };
+  refreshSelection();
+}
+
+function openPanel(section, previewId) {
   const names = { play: 'GIOCA', garage: 'GARAGE', workshop: 'OFFICINA', inventory: 'INVENTARIO',
     profile: 'PROFILO', rewards: 'RICOMPENSE', settings: 'IMPOSTAZIONI' };
   $('panel-title').textContent = names[section];
+  panel.dataset.section = section;
   if (section === 'play') {
     panelBody.innerHTML = `<p>1v1 contro il computer · ${regulationSeconds / 60} minuti</p><label>Difficoltà <select id="difficulty"></select></label>` +
       '<button class="primary" id="start-match">Inizia partita</button>';
@@ -270,15 +347,7 @@ function openPanel(section) {
       launch();
     };
   }
-  if (section === 'garage') {
-    panelBody.innerHTML = '<p>Thunder · auto equipaggiata</p><label>Vernice <input id="paint" type="color"></label>';
-    $('paint').value = profile.color;
-    $('paint').oninput = () => {
-      profile.color = $('paint').value;
-      view.setPaint(profile.color);
-      saveProfile();
-    };
-  }
+  if (section === 'garage') garagePanel(previewId);
   if (section === 'workshop') panelBody.innerHTML = '<p class="note">L’assemblaggio dell’auto speciale arriverà in un aggiornamento successivo.</p>';
   if (section === 'inventory') panelBody.innerHTML = '<p class="note">La raccolta dei pezzi arriverà con l’Officina.</p>';
   if (section === 'profile') profilePanel();
@@ -331,7 +400,7 @@ function profilePanel() {
       profile = incoming;
       saveProfile();
       refreshProfile();
-      view.setPaint(profile.color);
+
       profilePanel();
       $('profile-status').textContent = 'Profilo importato.';
     } catch {
@@ -343,7 +412,10 @@ function profilePanel() {
 $('play').onclick = () => openPanel('play');
 for (const button of document.querySelectorAll('[data-panel]')) button.onclick = () => openPanel(button.dataset.panel);
 $('close-panel').onclick = () => panel.close();
-panel.addEventListener('close', () => { bindAction = null; });
+panel.addEventListener('close', () => {
+  bindAction = null;
+  if (panel.dataset.section === 'garage' && !panel.open) showCar(currentCar());
+});
 $('pause').onclick = togglePause;
 $('resume').onclick = togglePause;
 pausePanel.addEventListener('cancel', event => { event.preventDefault(); togglePause(); });
@@ -356,9 +428,32 @@ $('replay-goal-effect').onclick = () => view.goalBurst.start(previewEffect);
 function driveDirection() {
   const pressed = action => Number(held.has(keys[action]));
   return {
-    throttle: pressed('forward') - pressed('reverse'),
-    steer: pressed('left') - pressed('right'),
+    throttle: pressed('forward') - pressed('reverse') || touch.throttle,
+    steer: pressed('left') - pressed('right') || touch.steer,
   };
+}
+
+function matchAction(action) {
+  if (!canPlay()) return;
+  if (action === 'board') {
+    showBoard = !showBoard;
+    board.hidden = !showBoard;
+    if (showBoard) drawBoard();
+  }
+  if (action === 'camera') ballCam = !ballCam;
+  if (action === 'jump' && match.goalDelay <= 0) pendingJump = driveDirection();
+  if (action === 'boost' && match.goalDelay <= 0) boost = !boost;
+  updateHud();
+}
+
+for (const action of ['board', 'camera', 'jump', 'boost']) {
+  const button = $('touch-' + action);
+  button.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    matchAction(action);
+  });
+  button.onclick = event => { if (event.detail === 0) matchAction(action); };
 }
 
 addEventListener('keydown', event => {
@@ -395,18 +490,16 @@ addEventListener('keydown', event => {
     return;
   }
   held.add(event.code);
-  if (event.code === keys.board) {
-    showBoard = !showBoard;
-    board.hidden = !showBoard;
-    if (showBoard) drawBoard();
-  }
-  if (event.code === keys.camera) ballCam = !ballCam;
-  if (event.code === keys.jump && match.goalDelay <= 0) pendingJump = driveDirection();
-  if (event.code === keys.boost && match.goalDelay <= 0) boost = !boost;
+  const action = Object.keys(keys).find(name => keys[name] === event.code);
+  matchAction(action);
 });
 addEventListener('keyup', event => held.delete(event.code));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && canPlay()) togglePause();
+});
 addEventListener('blur', () => {
   held.clear();
+  touch.reset();
   if (match && !paused && !finished) togglePause();
 });
 
@@ -421,7 +514,7 @@ function frame(now) {
       const car = match.cars[0];
       match.step({
         ...driveDirection(),
-        roll: held.has(keys.roll), jump: pendingJump !== null, flipDirection: pendingJump, boost,
+        roll: held.has(keys.roll) || touch.roll, jump: pendingJump !== null, flipDirection: pendingJump, boost,
       });
       if (car.boost <= 0) boost = false;
       pendingJump = null;
@@ -431,6 +524,11 @@ function frame(now) {
         boost = false;
       }
     }
+    awardRemaining = Math.max(0, awardRemaining - delta);
+    if (match.playerAward && match.playerAward !== lastAward) {
+      lastAward = match.playerAward;
+      awardRemaining = lastAward.kind === 'goals' ? 1.55 : 1.25;
+    }
     updateHud();
     const total = match.score[0] + match.score[1];
     if (total !== seenGoals) {
@@ -438,7 +536,7 @@ function frame(now) {
       const chosen = equippedGoalEffect(profile.goalEffect, levelInfo(profile.xp).level);
       if (match.scoringTeam === 0 && chosen) view.goalBurst.start(chosen, match.scoringTeam);
     }
-    if (match.finished && !view.goalBurst.active) finish();
+    if (match.finished && !view.goalBurst.active && awardRemaining === 0) finish();
     else if (showBoard && now - lastBoard > 180) {
       drawBoard();
       lastBoard = now;
@@ -454,7 +552,9 @@ try {
   view = new GameView($('scene'), geometry, makePads(), profile.color);
   refreshProfile();
   $('loading').hidden = true;
-  if (new URLSearchParams(location.search).has('effetti')) openPanel('rewards');
+  const params = new URLSearchParams(location.search);
+  if (params.has('garage')) openPanel('garage', params.get('garage'));
+  else if (params.has('effetti')) openPanel('rewards');
   requestAnimationFrame(frame);
 } catch (error) {
   console.error(error);

@@ -1,4 +1,4 @@
-# Rocket Car Arena · Alpha 1.1
+# Rocket Car Arena · Alpha 1.5
 
 ## Avvio su Mac
 
@@ -7,7 +7,7 @@
 3. Esegui `npm ci` per installare le dipendenze, poi `npm run dev` per avviare il gioco.
 4. Apri **http://localhost:3000/** in Chrome, Safari o Firefox aggiornato. In Gioca scegli la difficoltà e premi **Inizia partita**. Tieni aperto il Terminale durante la sessione. Premi **Ctrl+C** nel Terminale per fermare il server.
 
-Se macOS o il browser intercettano Command destro e i tasti premuti insieme, puoi assegnare Air Roll a un tasto diverso in **Impostazioni**. La versione richiede WebGL 2 e una tastiera per giocare.
+Se macOS o il browser intercettano Command destro e i tasti premuti insieme, puoi assegnare Air Roll a un tasto diverso in **Impostazioni**. Il gioco richiede WebGL 2. Su smartphone e tablet compaiono i comandi touch. Usa il joystick a sinistra e i pulsanti Salto, Turbo, Camera e Air Roll. Per fare un flip, mantieni una direzione sul joystick e premi Salto una seconda volta. Puoi giocare in verticale, ma in orizzontale vedi meglio il campo.
 
 ### Esplosioni gol
 
@@ -19,9 +19,9 @@ Apri **Ricompense → Esplosioni gol** e usa **Anteprima** per vedere anche gli 
 
 ## Profili già esistenti
 
-Usando lo stesso indirizzo, la stessa porta e lo stesso profilo del browser della 0.9, la Alpha 1.1 legge i dati locali automaticamente. Se aprivi la 0.9 con doppio clic sul file HTML, il browser conserva quei dati in uno spazio diverso.
+Usando lo stesso indirizzo, la stessa porta e lo stesso profilo del browser della 0.9, la Alpha 1.5 legge i dati locali automaticamente. Se aprivi la 0.9 con doppio clic sul file HTML, il browser conserva quei dati in uno spazio diverso.
 
-Per trasferire quel profilo, apri la vecchia pagina **originale** nello stesso browser di prima. Nella console degli strumenti per sviluppatori digita `localStorage.getItem('rca-profile')` e premi Invio. Se il risultato è `null`, quel browser non trova un salvataggio per la pagina aperta. In Chrome, quando il risultato contiene il tuo profilo, digita `copy(localStorage.getItem('rca-profile'))` per copiare il JSON negli appunti. Salvalo in un file di testo semplice chiamato `rca-profile.json`. Apri **Profilo → Importa JSON** nella Alpha 1.1, scegli quel file e conferma la sostituzione. Usa **Esporta JSON** quando vuoi conservare un backup.
+Per trasferire quel profilo, apri la vecchia pagina **originale** nello stesso browser di prima. Nella console degli strumenti per sviluppatori digita `localStorage.getItem('rca-profile')` e premi Invio. Se il risultato è `null`, quel browser non trova un salvataggio per la pagina aperta. In Chrome, quando il risultato contiene il tuo profilo, digita `copy(localStorage.getItem('rca-profile'))` per copiare il JSON negli appunti. Salvalo in un file di testo semplice chiamato `rca-profile.json`. Apri **Profilo → Importa JSON** nella Alpha 1.5, scegli quel file e conferma la sostituzione. Usa **Esporta JSON** quando vuoi conservare un backup.
 
 ## Dove si trova il codice
 
@@ -39,3 +39,5 @@ Per trasferire quel profilo, apri la vecchia pagina **originale** nello stesso b
 ## Test
 
 `npm test` controlla la simulazione e i profili. Per il test in Chromium, avvia prima il gioco e usa `npm run test:browser`. Su Mac il test cerca Chrome in Applicazioni. Puoi indicare un altro browser Chromium tramite `CHROME_PATH` e un altro indirizzo tramite `RCA_TEST_URL`.
+
+Per verificare i comandi touch in Chromium, usa `npm run test:mobile` con lo stesso server. Il test simula due dita sullo schermo e controlla sia l’orientamento verticale sia quello orizzontale.

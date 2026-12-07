@@ -17,7 +17,7 @@ function advance(match, count, input = {}) {
 
 test('la mesh contiene raccordi e le ricariche mantengono le posizioni della 0.9', () => {
   const geometry = arenaMesh();
-  assert.deepEqual([2 * field.x, 2 * field.z], [100, 148]);
+  assert.deepEqual([2 * field.x, 2 * field.z], [108, 160]);
   assert.ok(geometry.parts.includes('ramp'));
   assert.ok(geometry.parts.includes('upper'));
   assert.equal(geometry.parts.length * 3, geometry.indices.length);
@@ -198,17 +198,20 @@ test('dopo tre minuti in parità entra in vigore il golden gol', () => withMatch
   assert.ok(match.finished);
   assert.equal(match.stats[0].pts, 100);
   assert.equal(match.scoringTeam, 0);
+  assert.deepEqual(match.playerAward, { kind: 'goals', points: 100 });
 }));
 
 test('la porta ampliata lascia passare il pallone vicino al nuovo palo e sotto la traversa', () => withMatch(match => {
-  const x = 13.6, y = 9.5, z = field.z + ballRadius + .1;
+  assert.deepEqual([2 * field.goalWidth, field.goalHeight], [34, 13]);
+  const x = field.goalWidth - ballRadius - .3, y = field.goalHeight - ballRadius - .4;
+  const z = field.z + ballRadius + .1;
   assert.equal(goalTeam({ x, y, z }), 0);
-  assert.equal(goalTeam({ x: 14.1, y, z }), null);
-  assert.equal(goalTeam({ x, y: 10.1, z }), null);
+  assert.equal(goalTeam({ x: field.goalWidth - ballRadius + .2, y, z }), null);
+  assert.equal(goalTeam({ x, y: field.goalHeight - ballRadius + .2, z }), null);
   const direction = new Vector3(0, 0, 1);
-  const opening = match.ray(new Vector3(15.5, 11.5, field.z - 1), direction, 20);
+  const opening = match.ray(new Vector3(field.goalWidth - .5, field.goalHeight - .5, field.z - 1), direction, 20);
   assert.ok(opening && Math.abs(opening.timeOfImpact - 13) < .15);
-  const crossbar = match.ray(new Vector3(15.5, 12.5, field.z - 1), direction, 20);
+  const crossbar = match.ray(new Vector3(field.goalWidth - .5, field.goalHeight + .5, field.z - 1), direction, 20);
   assert.ok(crossbar && Math.abs(crossbar.timeOfImpact - 1) < .15);
 }));
 
@@ -273,4 +276,52 @@ test('la sterzata raggiunge il comando gradualmente e ritorna al centro', () => 
   assert.ok(car.steer > .7 && car.steer < .9);
   advance(match, 27);
   assert.ok(car.steer < .04);
+}));
+
+test('PRO frena dalla parte sbagliata, aggira la palla e riduce gli autogol', () => withMatch(match => {
+  const pro = match.cars[1];
+  match.ball.setTranslation({ x: 0, y: ballRadius, z: 51 }, true);
+  pro.body.setTranslation({ x: 0, y: 1.24, z: 43 }, true);
+  pro.body.setLinvel({ x: 0, y: 0, z: 21 }, true);
+  pro.speed = 21;
+  pro.forward.set(0, 0, 1);
+  assert.ok(match.botControls().throttle < 0);
+  let covered = false;
+  for (let i = 0; i < 620; i++) {
+    match.step();
+    covered ||= pro.body.translation().z > match.ball.translation().z + 2;
+  }
+  assert.ok(covered);
+  assert.equal(match.score[0], 0);
+  assert.ok(match.ball.translation().z < 51);
+}, 2));
+
+test('PRO intercetta un tiro tra la palla e la propria porta e lo respinge', () => withMatch(match => {
+  const pro = match.cars[1];
+  match.ball.setTranslation({ x: 0, y: ballRadius, z: 43 }, true);
+  match.ball.setLinvel({ x: 0, y: 0, z: 25 }, true);
+  pro.body.setTranslation({ x: 0, y: 1.24, z: 64 }, true);
+  advance(match, 120);
+  assert.ok(match.stats[1].touches > 0);
+  assert.ok(match.ball.linvel().z < 0);
+  assert.equal(match.score[0], 0);
+}, 2));
+
+test('una parata personale genera l’avviso da 50 punti', () => withMatch(match => {
+  match.ball.setTranslation({ x: 0, y: 3, z: -30 }, true);
+  match.ball.setLinvel({ x: 18, y: 0, z: 2 }, true);
+  match.shot = 1;
+  match.recordTouch(0, true);
+  assert.equal(match.stats[0].saves, 1);
+  assert.deepEqual(match.playerAward, { kind: 'saves', points: 50 });
+}));
+
+test('un tiro respinto vicino alla porta vale 75 punti come parata epica', () => withMatch(match => {
+  match.ball.setTranslation({ x: 0, y: 3, z: -field.z + 8 }, true);
+  match.ball.setLinvel({ x: 18, y: 0, z: 2 }, true);
+  match.shot = 1;
+  match.recordTouch(0, true);
+  assert.equal(match.stats[0].saves, 1);
+  assert.equal(match.stats[0].pts, 77);
+  assert.deepEqual(match.playerAward, { kind: 'saves', points: 75 });
 }));

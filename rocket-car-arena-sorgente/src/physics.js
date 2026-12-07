@@ -15,7 +15,7 @@ const maxCarSpeed = 68;
 const levels = [
   { power: .65, steer: 1.35, lead: .04, aim: .5, burst: .17, recovery: .90, jumpHeight: 6.5, jumpReach: 3.8 },
   { power: .74, steer: 1.62, lead: .12, aim: 1.5, burst: .24, recovery: .75, jumpHeight: 5.9, jumpReach: 4.8 },
-  { power: .82, steer: 1.92, lead: .21, aim: 2.5, burst: .31, recovery: .60, jumpHeight: 5.3, jumpReach: 5.8 },
+  { defend: true, power: .82, steer: 1.92, lead: .21, aim: 2.5, burst: .31, recovery: .60, jumpHeight: 5.3, jumpReach: 5.8 },
   { power: .91, steer: 2.23, lead: .31, aim: 3.75, burst: .39, recovery: .45, jumpHeight: 4.7, jumpReach: 6.9 },
   { power: 1, steer: 2.55, lead: .42, aim: 5, burst: .47, recovery: .32, jumpHeight: 4.1, jumpReach: 8 },
 ];
@@ -231,28 +231,68 @@ export class Match {
     }
   }
 
+  defensiveTarget(position, ball, velocity) {
+    const incoming = velocity.z > 3 && ball.z + velocity.z * .65 > 19;
+    if (ball.z < 12 && !incoming) return null;
+
+    const goal = new Vector3(0, 0, field.z);
+    const predicted = ball.clone().addScaledVector(velocity, incoming ? .23 : .12).setY(0);
+    predicted.x = clamp(predicted.x, -field.x + 5, field.x - 5);
+    predicted.z = Math.min(predicted.z, field.z - 1);
+    const goalSide = goal.clone().sub(predicted).normalize();
+    const relative = position.clone().setY(0).sub(ball.clone().setY(0));
+    const onGoalSide = relative.dot(goalSide) > 2.8;
+    const lateral = new Vector3(goalSide.z, 0, -goalSide.x);
+    if (onGoalSide) {
+      // Aim through the ball away from goal, and hold the line against an incoming shot.
+      const offset = incoming ? .9 : -.55;
+      return predicted.addScaledVector(goalSide, offset);
+    }
+
+    const target = predicted.addScaledVector(goalSide, 9);
+    if (relative.length() < 24 && relative.dot(goalSide) < 1) {
+      const alongSide = relative.dot(lateral);
+      const side = Math.abs(alongSide) > 1 ? Math.sign(alongSide) : (ball.x > 0 ? 1 : -1);
+      target.addScaledVector(lateral, side * 12);
+      if (Math.abs(alongSide) < 7) target.z = Math.min(target.z, position.z + 4);
+    }
+    target.x = clamp(target.x, -field.x + 5, field.x - 5);
+    target.z = Math.min(target.z, field.z - 3);
+    return target;
+  }
+
   botControls() {
     const bot = this.cars[1], level = this.difficulty;
     const position = vector(bot.body.translation());
     const ball = vector(this.ball.translation());
-    const intercept = ball.clone().addScaledVector(vector(this.ball.linvel()), level.lead);
+    const velocity = vector(this.ball.linvel());
+    const defense = level.defend ? this.defensiveTarget(position, ball, velocity) : null;
+    const intercept = defense ?? ball.clone().addScaledVector(velocity, level.lead);
     intercept.x = clamp(intercept.x, -field.x + 5, field.x - 5);
     intercept.z = clamp(intercept.z, -field.z - 4, field.z + 4);
     const distance = position.distanceTo(ball);
-    if (distance > 9) intercept.z += level.aim;
+    if (!defense && distance > 9) intercept.z += level.aim;
     const error = Math.atan2(intercept.x - position.x, intercept.z - position.z) - Math.atan2(bot.forward.x, bot.forward.z);
     const turn = Math.atan2(Math.sin(error), Math.cos(error));
-    const canBoost = bot.grounded && bot.boost > 0 && Math.abs(turn) < .24 &&
+    const turning = Math.abs(turn);
+    const farSide = position.z < ball.z - 2;
+    const brakingDistance = Math.max(12, 6 + Math.max(0, bot.speed) ** 2 / 85);
+    const unsafeApproach = defense && farSide && distance < brakingDistance && bot.forward.z > .1;
+    const canBoost = !defense && bot.grounded && bot.boost > 0 && Math.abs(turn) < .24 &&
       distance > 15 && bot.speed < maxCarSpeed - 4;
     if (canBoost && this.elapsed >= this.botBoostReadyAt) {
       this.botBoostUntil = this.elapsed + level.burst;
       this.botBoostReadyAt = this.botBoostUntil + level.recovery;
     }
+    const approach = defense ? clamp(position.distanceTo(intercept) / 9, .18, 1) : 1;
+    let throttle = level.power * (turning > 1.25 ? .45 : 1) * approach;
+    if (defense && turning > .9) throttle *= .40;
+    if (unsafeApproach && bot.speed > 5) throttle = -1;
     return {
       steer: clamp(turn * level.steer, -1, 1),
-      throttle: level.power * (Math.abs(turn) > 1.25 ? .45 : 1),
+      throttle,
       boost: canBoost && this.elapsed < this.botBoostUntil,
-      jump: bot.grounded && ball.y > level.jumpHeight &&
+      jump: !unsafeApproach && bot.grounded && ball.y > level.jumpHeight &&
         Math.hypot(ball.x - position.x, ball.z - position.z) < level.jumpReach,
     };
   }
@@ -267,6 +307,12 @@ export class Match {
     return Math.abs(x) < field.goalWidth - ballRadius && y + ballRadius < field.goalHeight;
   }
 
+  awardStat(team, kind, points) {
+    this.stats[team][kind]++;
+    this.stats[team].pts += points;
+    if (team === 0) this.playerAward = { kind, points };
+  }
+
   recordTouch(team, before) {
     if (this.lastTouch === team && this.elapsed - this.lastTouchTime < .35) return;
     this.lastTouch = team;
@@ -276,8 +322,9 @@ export class Match {
     stats.pts += 2;
     const velocity = this.ball.linvel(), position = this.ball.translation();
     if (this.shot !== null && this.shot !== team && before && !this.onTarget(this.shot, velocity, position)) {
-      stats.saves++;
-      stats.pts += 50;
+      const defendedGoalZ = team === 0 ? -field.z : field.z;
+      const epic = Math.abs(position.z - defendedGoalZ) <= 14;
+      this.awardStat(team, 'saves', epic ? 75 : 50);
       this.shot = null;
     }
     if (this.shot !== team && this.onTarget(team, velocity, position)) {
@@ -341,8 +388,7 @@ export class Match {
       this.score[team]++;
       this.scoringTeam = team;
       if (this.lastTouch === team) {
-        this.stats[team].goals++;
-        this.stats[team].pts += 100;
+        this.awardStat(team, 'goals', 100);
       }
       this.notice = team === 0 ? 'GOL!' : 'GOL AVVERSARIO';
       this.goalDelay = 1.65;

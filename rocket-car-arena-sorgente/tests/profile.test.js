@@ -1,10 +1,11 @@
+import { equippedCar } from '../src/car-catalog.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyMatchResult, levelInfo, parseProfile, readProfile } from '../src/profile.js';
 import { equippedGoalEffect, goalEffects, unlockedGoalEffects } from '../src/goal-effects.js';
 import { defaultKeys, readBindings } from '../src/input.js';
 
-test('la Alpha 1.1 recupera integralmente un profilo valido della 0.9', () => {
+test('la Alpha 1.5 recupera integralmente un profilo valido della 0.9', () => {
   const legacy = { name:'Pilota 09', avatar:'🤖', banner:'#213aab', title:'Pilota rookie',
     color:'#fff123', xp:4000, wins:10, losses:1, goals:31, saves:5 };
   assert.deepEqual(readProfile({ getItem: key => key === 'rca-profile' ? JSON.stringify(legacy) : null }), legacy);
@@ -52,4 +53,11 @@ test('le esplosioni si sbloccano al livello previsto e il profilo conserva solo 
   assert.equal(parseProfile('{"xp":2000,"goalEffect":"abyss"}').goalEffect, 'abyss');
   assert.equal(parseProfile('{"xp":1999,"goalEffect":"abyss"}').goalEffect, undefined);
   assert.equal(parseProfile('{"xp":2000,"goalEffect":"unknown"}').goalEffect, undefined);
+});
+
+test('Vortex si equipaggia dal livello 5 e la scelta valida si salva', () => {
+  assert.equal(equippedCar('vortex', 4).id, 'thunder');
+  assert.equal(equippedCar('vortex', 5).id, 'vortex');
+  assert.equal(parseProfile('{"xp":1999,"car":"vortex"}').car, undefined);
+  assert.equal(parseProfile('{"xp":2000,"car":"vortex"}').car, 'vortex');
 });

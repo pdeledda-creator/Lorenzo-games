@@ -1,3 +1,4 @@
+import { equippedCar } from './car-catalog.js';
 import { equippedGoalEffect } from './goal-effects.js';
 
 export const profileKey = 'rca-profile';
@@ -35,6 +36,8 @@ export function parseProfile(value) {
   if (titles.some(([level, title]) => title === data.title && level <= levelInfo(profile.xp).level)) profile.title = data.title;
   const effect = equippedGoalEffect(data.goalEffect, levelInfo(profile.xp).level);
   if (effect) profile.goalEffect = effect.id;
+  const car = equippedCar(data.car, levelInfo(profile.xp).level);
+  if (data.car === car.id) profile.car = car.id;
   return profile;
 }
 

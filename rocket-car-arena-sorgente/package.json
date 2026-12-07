@@ -1,13 +1,14 @@
 {
   "name": "rocket-car-arena",
-  "version": "1.1.0-alpha",
-  "description": "Rocket Car Arena — Alpha 1.1",
+  "version": "1.5.0-alpha",
+  "description": "Rocket Car Arena — Alpha 1.5",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 3000 --strictPort",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 3000 --strictPort",
     "test": "node --test tests/*.test.js",
-    "test:browser": "node tests/browser.js"
+    "test:browser": "node tests/browser.js",
+    "test:mobile": "node tests/mobile.js"
   },
   "type": "module",
   "dependencies": {

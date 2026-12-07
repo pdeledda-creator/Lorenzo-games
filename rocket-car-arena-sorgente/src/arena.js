@@ -1,4 +1,4 @@
-export const field = { x: 50, z: 74, height: 26, corner: 12, ramp: 8, goalWidth: 16, goalHeight: 12, goalDepth: 12 };
+export const field = { x: 54, z: 80, height: 26, corner: 12, ramp: 8, goalWidth: 17, goalHeight: 13, goalDepth: 12 };
 export const ballRadius = 2.1;
 
 export function makePads() {

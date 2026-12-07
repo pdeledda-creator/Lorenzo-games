@@ -2,10 +2,10 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101829">
   <link rel="icon" href="data:,">
-  <title>Rocket Car Arena · Alpha 1.1</title>
+  <title>Rocket Car Arena · Alpha 1.5</title>
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -14,7 +14,7 @@
     <div class="lobby-shade"></div>
     <div class="lobby-layout">
       <header class="brand">
-        <p class="edition"><i></i> ALPHA 1.1</p>
+        <p class="edition"><i></i> ALPHA 1.5</p>
         <h1>ROCKET<br><em>CAR ARENA</em></h1>
       </header>
       <nav class="navigation" aria-label="Menu principale">
@@ -34,8 +34,8 @@
       <span><strong id="badge-name"></strong><small id="badge-title"></small></span>
     </button>
     <div class="car-id">
-      <span>AUTO EQUIPAGGIATA</span>
-      <strong>THUNDER</strong>
+      <span id="showcase-status">AUTO EQUIPAGGIATA</span>
+      <strong id="showcase-car">THUNDER</strong>
     </div>
   </main>
 
@@ -47,7 +47,22 @@
       <small id="arena-name">Dark Galaxy</small>
     </div>
     <button id="pause" aria-label="Pausa"></button>
-    <div id="notice" role="status"></div>
+    <div id="touch-controls" aria-label="Comandi touch">
+      <button id="touch-board" type="button" aria-pressed="false">Tabellone</button>
+      <div id="touch-steering" role="group" aria-label="Joystick per accelerare, frenare e sterzare">
+        <span class="stick-axes" aria-hidden="true">↑<br>←　→<br>↓</span>
+        <span class="stick-thumb" aria-hidden="true"></span>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-camera" type="button" aria-label="Cambia telecamera" aria-pressed="false">Camera</button>
+        <button id="touch-roll" type="button" aria-pressed="false">Air Roll</button>
+        <button id="touch-jump" type="button">Salto</button>
+        <button id="touch-boost" type="button" aria-pressed="false">Turbo</button>
+      </div>
+    </div>
+    <div id="notice" role="status" aria-atomic="true" hidden>
+      <span id="notice-label"></span><span id="notice-points" hidden></span>
+    </div>
     <aside class="controls"><strong id="camera-mode">CAR CAM</strong><span id="control-guide"></span></aside>
     <aside class="boost"><div><strong>TURBO</strong><span><b id="boost-count">33</b>%</span></div>
       <meter id="boost-meter" min="0" max="100" value="33" aria-label="Turbo"></meter>

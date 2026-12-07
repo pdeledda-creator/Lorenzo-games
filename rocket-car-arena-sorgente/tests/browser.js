@@ -33,6 +33,14 @@ try {
   if (captures) await page.screenshot({ path: join(captures, 'lobby.png'), timeout: 65_000 });
   console.log('✓ Lobby WebGL e profilo Alpha 0.9');
 
+  await page.getByRole('button', { name: 'Garage' }).click();
+  await page.getByLabel('Auto', { exact: true }).selectOption('vortex');
+  assert.equal(await page.locator('#showcase-car').innerText(), 'VORTEX');
+  assert.equal(await page.locator('#showcase-status').innerText(), 'ANTEPRIMA AUTO');
+  if (captures) await page.screenshot({ path: join(captures, 'vortex.png'), timeout: 65_000 });
+  await page.getByRole('button', { name: 'Equipaggia', exact: true }).click();
+  assert.equal(await page.locator('#garage-car-status').innerText(), 'Equipaggiata');
+  await page.getByRole('button', { name: 'Chiudi' }).click();
   await page.getByRole('button', { name: 'Profilo', exact: true }).click();
   await page.getByLabel('Nickname').fill('Pilota test');
   await page.getByRole('button', { name: 'Salva profilo' }).click();
@@ -64,10 +72,13 @@ try {
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('rca-profile')).goalEffect), undefined);
   await page.getByRole('button', { name: 'Chiudi' }).click();
   console.log('✓ Anteprima, equipaggiamento e disattivazione delle esplosioni');
+  assert.equal(await page.locator('#showcase-car').innerText(), 'VORTEX');
+  console.log('✓ Vortex in 3D, equipaggiamento e salvataggio');
   console.log('✓ Modifiche al profilo e rimappatura persistenti');
 
   await page.locator('#play').click();
   assert.deepEqual(await page.locator('#difficulty option').allTextContents(), ['STARTER', 'ROOKIE', 'PRO', 'ELITE', 'GOD']);
+  await page.locator('#difficulty').selectOption({ label: 'PRO' });
   await page.getByText('1v1 contro il computer · 3 minuti').waitFor();
   const initialClock = await page.locator('#start-match').evaluate(button => {
     button.click();
@@ -85,7 +96,7 @@ try {
   await page.getByText('CAR CAM', { exact: true }).waitFor();
   await page.keyboard.press('Tab');
   await page.locator('#scoreboard').waitFor({ state: 'visible' });
-  assert.match(await page.locator('#team-0').innerText(), /Pilota test · Thunder/);
+  assert.match(await page.locator('#team-0').innerText(), /Pilota test · Vortex/);
   await page.keyboard.press('Tab');
   await page.locator('#scoreboard').waitFor({ state: 'hidden' });
 

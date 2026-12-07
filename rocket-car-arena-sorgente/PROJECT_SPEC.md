@@ -4,17 +4,17 @@
 
 Rocket Car Arena è un gioco di calcio con auto, giocabile nel browser. Ambientazioni, carrozzerie e progressione sono originali. La Alpha 0.9 usava Canvas 2D con proiezione manuale e collisioni artigianali. Il file originale integrale è conservato in `original/rocket_car_arena_v09.html`.
 
-La Alpha 1.1 usa Three.js per modelli, materiali, luci e telecamera. Rapier 3D (WebAssembly) simula corpi rigidi, contatti e rotazione del pallone a 120 passi al secondo. Vite avvia e impacchetta il progetto. La grafica e le collisioni condividono la geometria del campo. I profili mantengono il formato e la chiave `rca-profile`. I comandi si salvano separatamente.
+La Alpha 1.5 usa Three.js per modelli, materiali, luci e telecamera. Rapier 3D (WebAssembly) simula corpi rigidi, contatti e rotazione del pallone a 120 passi al secondo. Vite avvia e impacchetta il progetto. La grafica e le collisioni condividono la geometria del campo. I profili mantengono il formato e la chiave `rca-profile`. I comandi si salvano separatamente.
 
 ## Partita
 
 - Visuale 3D in terza persona dietro l’auto. Car Cam segue la direzione dell’auto e Ball Cam inquadra il gioco verso il pallone. La telecamera si accorcia in prossimità delle superfici.
-- Campo di 100 × 148 unità di gioco, con angoli arrotondati. Raccordi continui tra pavimento, pareti e soffitto, percorribili anche dal pallone. Le auto possono guidare sulle pareti e avanzare sul soffitto per un breve periodo prima di cadere.
-- Porte larghe 32, alte 12 e profonde 12 unità di gioco, percorribili in auto. Un gol vale quando il pallone ha superato completamente la linea all’interno della porta.
+- Campo di 108 × 160 unità di gioco, con angoli arrotondati. Raccordi continui tra pavimento, pareti e soffitto, percorribili anche dal pallone. Le auto possono guidare sulle pareti e avanzare sul soffitto per un breve periodo prima di cadere.
+- Porte larghe 34, alte 13 e profonde 12 unità di gioco, percorribili in auto. Un gol vale quando il pallone ha superato completamente la linea all’interno della porta.
 - Collisioni tra tutte le auto e con il pallone. La sterzata entra e si rilascia gradualmente. Turbo con ricariche sul campo, salto, doppio salto, flip direzionali e Air Roll.
 - Partite da 3 minuti di gioco. A 0:00 l’azione continua fino al contatto della palla con il pavimento o a un gol. Se il risultato è in parità, si passa ai supplementari a golden gol.
 - Modalità previste: 1v1, 2v2, 3v3, 4v4, allenamento libero e partita personalizzata. Gli altri giocatori sono inizialmente controllati dal computer. Multiplayer in una fase successiva. Nessun torneo.
-- Difficoltà disponibili dall’inizio: STARTER, ROOKIE, PRO, ELITE e GOD. Tutti i bot usano il turbo quando sono allineati e lontani dalla palla. Le difficoltà più alte aumentano progressivamente durata e frequenza delle raffiche, velocità di risposta, anticipazione e uso dei salti.
+- Difficoltà disponibili dall’inizio: STARTER, ROOKIE, PRO, ELITE e GOD. Tutti i bot usano il turbo quando sono allineati e lontani dalla palla. Le difficoltà più alte aumentano progressivamente durata e frequenza delle raffiche, velocità di risposta, anticipazione e uso dei salti. Il bot PRO, in difesa, prova a rientrare tra la palla e la propria porta e frena se rischia di spingere la palla verso la rete.
 
 ## Comandi predefiniti e personalizzazione
 
@@ -30,6 +30,8 @@ La Alpha 1.1 usa Three.js per modelli, materiali, luci e telecamera. Rapier 3D (
 | Aprire o chiudere il tabellone | TAB |
 
 Tutti i tasti sono personalizzabili. Un tasto già assegnato scambia i due comandi, per mantenere una configurazione utilizzabile. Le scorciatoie di sistema di macOS possono avere precedenza sulle combinazioni con Command.
+
+Su touchscreen il joystick controlla accelerazione, retromarcia e sterzo. Salto, Turbo, Camera e Air Roll sono accessibili con il secondo pollice. Per un flip, mantieni premuto il joystick nella direzione desiderata durante il secondo salto.
 
 ## Arene
 
@@ -65,7 +67,7 @@ Dieci auto normali con carrozzerie originali, dettagli, ruote realistiche, fari,
 | Velocity | McLaren 570S |
 | Panther | Porsche Macan |
 
-Ogni 10 livelli si ottiene un pezzo casuale per la propria auto speciale. Sono possibili doppioni. L’auto speciale diventa disponibile quando sono presenti tutti i pezzi necessari. Le soglie delle singole auto e la ricetta dell’auto speciale verranno definite quando si svilupperanno Garage e Officina.
+Ogni 10 livelli si ottiene un pezzo casuale per la propria auto speciale. Sono possibili doppioni. L’auto speciale diventa disponibile quando sono presenti tutti i pezzi necessari. Thunder è disponibile dal livello 1 e Vortex si sblocca al livello 5. Le soglie delle altre auto e la ricetta dell’auto speciale verranno definite con i prossimi aggiornamenti di Garage e Officina.
 
 ## Punti prestazione e risultati
 
@@ -73,12 +75,15 @@ Ogni 10 livelli si ottiene un pezzo casuale per la propria auto speciale. Sono p
 | --- | ---: |
 | Gol | 100 |
 | Parata | 50 |
+| Parata epica | 75 |
 | Assist | 50 |
 | Tiro in porta | 10 |
 | Tocco del pallone | 2 |
 | Autogol | 0 |
 
-Nessun bonus per gol aerei, gol dalla distanza o parate speciali. A fine partita, il giocatore con più punti prestazione riceve il titolo MVP. In caso di parità, la Alpha 1.1 mostra “MVP a pari merito”, come la 0.9. Punti prestazione, XP e punteggio sono grandezze distinte. Gli assist entreranno con le partite a squadre.
+Nessun bonus per gol aerei o dalla distanza. Una parata è epica quando viene respinto un tiro in porta entro 14 unità dalla linea di porta. Vale 75 punti e conta come una parata nel tabellone. A fine partita, il giocatore con più punti prestazione riceve il titolo MVP. In caso di parità, la Alpha 1.5 mostra “MVP a pari merito”, come la 0.9. Punti prestazione, XP e punteggio sono grandezze distinte. Gli assist entreranno con le partite a squadre.
+
+Dopo un gol personale o una parata, lo schermo mostra un avviso con il nome dell’azione e i punti assegnati.
 
 ## Esperienza e livelli
 
@@ -119,6 +124,6 @@ Le esplosioni sono ricompense cosmetiche legate al livello di esperienza. Si pos
 | 22 | Buco nero |
 | 35 | Corona solare |
 
-## Perimetro della Alpha 1.1
+## Perimetro della Alpha 1.5
 
-Motore grafico 3D, Thunder e Inferno dettagliate, pallone con pannelli e rotazione fisica, campo condiviso tra grafica e simulazione, curve percorribili, guida su pareti e soffitto, collisioni, salti, flip, telecamera con anti-attraversamento e 1v1 con cinque difficoltà. L’arena disponibile è Dark Galaxy. Thunder è pilotabile e Inferno è l’auto della CPU. La lobby mantiene i progressi, le modifiche al profilo, i titoli di livello e la vernice. Officina e Inventario sono voci della lobby in attesa dei sistemi completi.
+Motore grafico 3D, Thunder e Inferno dettagliate, pallone con pannelli e rotazione fisica, campo condiviso tra grafica e simulazione, curve percorribili, guida su pareti e soffitto, collisioni, salti, flip, telecamera con anti-attraversamento e 1v1 con cinque difficoltà. L’arena disponibile è Dark Galaxy. Thunder e Vortex sono pilotabili e Inferno è l’auto della CPU. La lobby mantiene i progressi, le modifiche al profilo, i titoli di livello e la vernice. Officina e Inventario sono voci della lobby in attesa dei sistemi completi.

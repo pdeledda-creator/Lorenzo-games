@@ -381,7 +381,7 @@ export class GameView {
   constructor(canvas, geometry, pads, color) {
     this.canvas = canvas;
     this.renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.matchMedia('(pointer: coarse)').matches ? 1 : 1.5));
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.21;
     const pmrem = new T.PMREMGenerator(this.renderer);
@@ -406,7 +406,7 @@ export class GameView {
     barriers(this.arena);
     this.goalBurst = new GoalBurst(this.arena);
     this.padMeshes = pads.map(pad => makePad(this.arena, pad));
-    this.cars = [makeCar(color), makeCar(0xe65d30, true)];
+    this.cars = [makeCar(color), makeCar(0xe65d30, 'inferno')];
     this.ball = makeBall();
     this.arena.add(...this.cars.map(car => car.root), this.ball);
     this.shadows = [contactShadow(this.arena, 3.7), contactShadow(this.arena, 3.7), contactShadow(this.arena, 2.8)];
@@ -429,6 +429,8 @@ export class GameView {
       this.lobby.add(lamp);
     }
     this.showcase = makeCar(color);
+    this.showcaseModels = new Map([['thunder', this.showcase]]);
+    this.playerModels = new Map([['thunder', this.cars[0]]]);
     this.showcase.root.position.y = 1.235;
     this.lobby.add(this.showcase.root);
     const stage = metal(0x233d55, .50, .64);
@@ -458,9 +460,27 @@ export class GameView {
     this.height = 0;
   }
 
-  setPaint(color) {
-    this.cars[0].paint.color.set(color);
-    this.showcase.paint.color.set(color);
+  selectShowcase(id, color) {
+    if (!this.showcaseModels.has(id)) this.showcaseModels.set(id, makeCar(color, id));
+    const model = this.showcaseModels.get(id);
+    if (model !== this.showcase) {
+      this.lobby.remove(this.showcase.root);
+      this.showcase = model;
+      model.root.position.y = 1.235;
+      this.lobby.add(model.root);
+    }
+    model.paint.color.set(color);
+  }
+
+  selectPlayerCar(id, color) {
+    if (!this.playerModels.has(id)) this.playerModels.set(id, makeCar(color, id));
+    const model = this.playerModels.get(id);
+    if (model !== this.cars[0]) {
+      this.arena.remove(this.cars[0].root);
+      this.cars[0] = model;
+      this.arena.add(model.root);
+    }
+    model.paint.color.set(color);
   }
 
   render(dt, match, ballCam, frozen, preview, blend) {

@@ -4,7 +4,7 @@ Giochi da browser, senza installazione.
 
 ## Rocket Car Arena
 
-Calcio con le auto, 1v1 contro il computer. Versione attuale: Alpha 1.1.
+Calcio con le auto, 1v1 contro il computer. Versione attuale: Alpha 1.5.
 
 Nel repo ci sono due cartelle, e servono a cose diverse:
 
