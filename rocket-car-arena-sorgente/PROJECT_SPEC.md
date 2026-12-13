@@ -4,7 +4,7 @@
 
 Rocket Car Arena è un gioco di calcio con auto, giocabile nel browser. Ambientazioni, carrozzerie e progressione sono originali. La Alpha 0.9 usava Canvas 2D con proiezione manuale e collisioni artigianali. Il file originale integrale è conservato in `original/rocket_car_arena_v09.html`.
 
-La Alpha 1.5 usa Three.js per modelli, materiali, luci e telecamera. Rapier 3D (WebAssembly) simula corpi rigidi, contatti e rotazione del pallone a 120 passi al secondo. Vite avvia e impacchetta il progetto. La grafica e le collisioni condividono la geometria del campo. I profili mantengono il formato e la chiave `rca-profile`. I comandi si salvano separatamente.
+La Alpha 1.10 usa Three.js per modelli, materiali, luci e telecamera. Rapier 3D (WebAssembly) simula corpi rigidi, contatti e rotazione del pallone a 120 passi al secondo. Vite avvia e impacchetta il progetto. La grafica e le collisioni condividono la geometria del campo. I profili mantengono il formato e la chiave `rca-profile`. I comandi si salvano separatamente.
 
 ## Partita
 
@@ -24,6 +24,8 @@ La Alpha 1.5 usa Three.js per modelli, materiali, luci e telecamera. Rapier 3D (
 | Attivare o disattivare il turbo | Shift destro |
 | Saltare e fare il doppio salto | Option destro |
 | Flip direzionale | Tieni una o più direzioni (anche ← o →) e premi Option destro al secondo salto |
+| Drift | Tieni premuto C e sterza a terra |
+| Volo | Salta e attiva il turbo, usa su e giù per inclinare il muso |
 | Air Roll | Tieni premuto Command destro in aria |
 | Passare da Car Cam a Ball Cam e viceversa | L |
 | Mettere in pausa o riprendere | Spazio |
@@ -31,7 +33,7 @@ La Alpha 1.5 usa Three.js per modelli, materiali, luci e telecamera. Rapier 3D (
 
 Tutti i tasti sono personalizzabili. Un tasto già assegnato scambia i due comandi, per mantenere una configurazione utilizzabile. Le scorciatoie di sistema di macOS possono avere precedenza sulle combinazioni con Command.
 
-Su touchscreen il joystick controlla accelerazione, retromarcia e sterzo. Salto, Turbo, Camera e Air Roll sono accessibili con il secondo pollice. Per un flip, mantieni premuto il joystick nella direzione desiderata durante il secondo salto.
+Le partite touchscreen si giocano in orizzontale. In verticale, la partita aspetta che il dispositivo venga ruotato. Su touchscreen l’indicatore della telecamera è sopra il joystick a sinistra e la barra del turbo è sopra i pulsanti a destra. Su touchscreen il joystick controlla accelerazione, retromarcia e sterzo. Salto, Turbo e Camera sono a destra. Il tasto Drift / Roll è rappresentato da due barre ai piedi del campo, accanto al joystick. Per un flip, mantieni premuto il joystick nella direzione desiderata durante il secondo salto.
 
 ## Arene
 
@@ -81,7 +83,7 @@ Ogni 10 livelli si ottiene un pezzo casuale per la propria auto speciale. Sono p
 | Tocco del pallone | 2 |
 | Autogol | 0 |
 
-Nessun bonus per gol aerei o dalla distanza. Una parata è epica quando viene respinto un tiro in porta entro 14 unità dalla linea di porta. Vale 75 punti e conta come una parata nel tabellone. A fine partita, il giocatore con più punti prestazione riceve il titolo MVP. In caso di parità, la Alpha 1.5 mostra “MVP a pari merito”, come la 0.9. Punti prestazione, XP e punteggio sono grandezze distinte. Gli assist entreranno con le partite a squadre.
+Nessun bonus per gol aerei o dalla distanza. Una parata è epica quando viene respinto un tiro in porta entro 14 unità dalla linea di porta. Vale 75 punti e conta come una parata nel tabellone. A fine partita, il giocatore con più punti prestazione riceve il titolo MVP. In caso di parità, la Alpha 1.10 mostra “MVP a pari merito”, come la 0.9. Punti prestazione, XP e punteggio sono grandezze distinte. Gli assist entreranno con le partite a squadre.
 
 Dopo un gol personale o una parata, lo schermo mostra un avviso con il nome dell’azione e i punti assegnati.
 
@@ -124,6 +126,6 @@ Le esplosioni sono ricompense cosmetiche legate al livello di esperienza. Si pos
 | 22 | Buco nero |
 | 35 | Corona solare |
 
-## Perimetro della Alpha 1.5
+## Perimetro della Alpha 1.10
 
 Motore grafico 3D, Thunder e Inferno dettagliate, pallone con pannelli e rotazione fisica, campo condiviso tra grafica e simulazione, curve percorribili, guida su pareti e soffitto, collisioni, salti, flip, telecamera con anti-attraversamento e 1v1 con cinque difficoltà. L’arena disponibile è Dark Galaxy. Thunder e Vortex sono pilotabili e Inferno è l’auto della CPU. La lobby mantiene i progressi, le modifiche al profilo, i titoli di livello e la vernice. Officina e Inventario sono voci della lobby in attesa dei sistemi completi.

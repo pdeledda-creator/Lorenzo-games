@@ -22,12 +22,30 @@ let ballCam = false, lastKickoff = 0, showBoard = false, finished = false, pause
 let accumulator = 0;
 let previewEffect, seenGoals = 0;
 let lastAward, awardRemaining = 0;
+const mobilePortrait = matchMedia('(any-pointer: coarse) and (orientation: portrait)');
+let waitingForLandscape = false;
 
 function canPlay() {
-  return Boolean(match && !paused && !finished && !match.finished);
+  return Boolean(match && !paused && !waitingForLandscape && !finished && !match.finished);
 }
 
 const touch = installTouchControls($('touch-steering'), $('touch-roll'), canPlay);
+
+function updateOrientation() {
+  const wait = Boolean(match && !finished && !match.finished && mobilePortrait.matches);
+  if (wait !== waitingForLandscape) {
+    waitingForLandscape = wait;
+    held.clear();
+    touch.reset();
+    pendingJump = null;
+    boost = false;
+    accumulator = 0;
+  }
+  $('rotate-phone').hidden = !wait || paused;
+  $('match-ui').inert = wait;
+}
+
+mobilePortrait.addEventListener('change', updateOrientation);
 
 function saveProfile() {
   localStorage.setItem(profileKey, JSON.stringify(profile));
@@ -64,9 +82,9 @@ function refreshGuide() {
   $('control-guide').replaceChildren(
     document.createTextNode([k('forward'), k('reverse'), k('left'), k('right')].join(' ') + ' Guida · ' + k('boost') + ' Turbo'),
     document.createElement('br'),
-    document.createTextNode(k('jump') + ' Salto / Doppio salto · ' + k('roll') + ' Air Roll'),
+    document.createTextNode(k('jump') + ' Salto · ' + k('roll') + ' Air Roll · ' + k('drift') + ' Drift'),
     document.createElement('br'),
-    document.createTextNode('Flip · ' + k('jump') + ' al secondo salto + direzione'),
+    document.createTextNode('Flip · direzione + secondo salto · Turbo per volare'),
     document.createElement('br'),
     document.createTextNode(k('camera') + ' Visuale · ' + k('board') + ' Statistiche · ' + k('pause') + ' Pausa'),
   );
@@ -100,6 +118,7 @@ function launch() {
   $('mvp').textContent = '';
   $('scoreboard-hint').textContent = 'Premi ' + labelForKey(keys.board) + ' per chiudere.';
   refreshGuide();
+  updateOrientation();
   updateHud();
 }
 
@@ -114,6 +133,7 @@ function lobby() {
   $('match-ui').hidden = true;
   $('lobby').hidden = false;
   board.hidden = true;
+  updateOrientation();
   refreshProfile();
 }
 
@@ -129,6 +149,7 @@ function togglePause() {
     pausePanel.close();
     document.activeElement?.blur();
   }
+  updateOrientation();
 }
 
 function updateHud() {
@@ -417,6 +438,7 @@ panel.addEventListener('close', () => {
   if (panel.dataset.section === 'garage' && !panel.open) showCar(currentCar());
 });
 $('pause').onclick = togglePause;
+$('rotate-lobby').onclick = lobby;
 $('resume').onclick = togglePause;
 pausePanel.addEventListener('cancel', event => { event.preventDefault(); togglePause(); });
 $('leave').onclick = lobby;
@@ -481,7 +503,7 @@ addEventListener('keydown', event => {
     closeGoalPreview();
     return;
   }
-  if (!match || finished || match.finished || !Object.values(keys).includes(event.code)) return;
+  if (!match || finished || match.finished || waitingForLandscape || !Object.values(keys).includes(event.code)) return;
   if (paused && event.code !== keys.pause) return;
   event.preventDefault();
   if (event.repeat) return;
@@ -500,7 +522,7 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('blur', () => {
   held.clear();
   touch.reset();
-  if (match && !paused && !finished) togglePause();
+  if (canPlay()) togglePause();
 });
 
 let lastTime = performance.now();
@@ -508,13 +530,13 @@ let lastBoard = 0;
 function frame(now) {
   const delta = Math.min(.10, Math.max(0, (now - lastTime) / 1000));
   lastTime = now;
-  if (match && !paused && !finished) {
+  if (match && !paused && !waitingForLandscape && !finished) {
     accumulator += delta;
     while (accumulator >= stepTime && !match.finished) {
       const car = match.cars[0];
       match.step({
         ...driveDirection(),
-        roll: held.has(keys.roll) || touch.roll, jump: pendingJump !== null, flipDirection: pendingJump, boost,
+        roll: held.has(keys.roll) || touch.roll, drift: held.has(keys.drift) || touch.roll, jump: pendingJump !== null, flipDirection: pendingJump, boost,
       });
       if (car.boost <= 0) boost = false;
       pendingJump = null;
@@ -542,8 +564,8 @@ function frame(now) {
       lastBoard = now;
     }
   }
-  const blend = paused || match?.finished ? 1 : Math.min(1, accumulator / stepTime);
-  view.render(delta, match, ballCam, paused || finished, previewEffect, blend);
+  const blend = paused || waitingForLandscape || match?.finished ? 1 : Math.min(1, accumulator / stepTime);
+  view.render(delta, match, ballCam, paused || waitingForLandscape || finished, previewEffect, blend);
   requestAnimationFrame(frame);
 }
 

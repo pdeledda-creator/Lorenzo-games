@@ -6,6 +6,8 @@ export const stepTime = 1 / 120;
 export const regulationSeconds = 180;
 const supportRadius = 1.24;
 const up = new Vector3(0, 1, 0);
+const localRight = new Vector3(1, 0, 0);
+const localForward = new Vector3(0, 0, 1);
 const vector = ({ x, y, z }) => new Vector3(x, y, z);
 const clamp = MathUtils.clamp;
 const blankStats = () => ({ pts: 0, goals: 0, saves: 0, shots: 0, touches: 0 });
@@ -36,6 +38,8 @@ export class Match {
         .setFriction(.18).setRestitution(.46),
     );
     this.cars = [0, 1].map(() => this.createCar());
+    this.previousBallPosition = new Vector3();
+    this.previousBallRotation = new Quaternion();
     this.ball = this.world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic().setCcdEnabled(true).setLinearDamping(.11).setAngularDamping(.22),
     );
@@ -82,12 +86,14 @@ export class Match {
       car.previousPosition.copy(car.body.translation());
       car.previousRotation.copy(car.rotation);
       Object.assign(car, { boost: 33, boosting: false, jumps: 0, airborne: 0,
-        grounded: true, detach: 0, ceiling: 0, flip: null, roll: 0, speed: 0, steer: 0 });
+        grounded: true, detach: 0, ceiling: 0, flip: null, roll: 0, pitch: 0, driftBlend: 0, speed: 0, steer: 0 });
     });
     this.ball.setTranslation({ x: 0, y: ballRadius + .04, z: 0 }, true);
     this.ball.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.ball.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.ball.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+    this.previousBallPosition.copy(this.ball.translation());
+    this.previousBallRotation.copy(this.ball.rotation());
     this.botBoostUntil = 0;
     this.botBoostReadyAt = this.elapsed;
     this.lastTouch = null;
@@ -150,6 +156,7 @@ export class Match {
       car.jumps = 0;
       car.flip = null;
       car.roll = 0;
+      car.pitch = 0;
     } else {
       car.up.lerp(up, 1 - Math.exp(-dt * 1.6)).normalize();
       // Recover safely if the old ceiling frame was exactly upside down.
@@ -159,8 +166,12 @@ export class Match {
     const requestedSteer = controls.steer ?? 0;
     const steer = MathUtils.lerp(car.steer, requestedSteer, 1 - Math.exp(-dt * 16));
     const throttle = controls.throttle ?? 0;
-    const reverse = velocity.dot(car.forward) < -1.5 ? -1 : 1;
-    car.forward.applyAxisAngle(car.up, steer * (car.grounded ? 1.92 * reverse : .93) * dt);
+    const forwardVelocity = velocity.dot(car.forward);
+    const reverse = forwardVelocity < -1.5 ? -1 : 1;
+    const drifting = controls.drift && car.grounded && car.up.y > .65 && Math.abs(forwardVelocity) > 5;
+    car.driftBlend = car.grounded ? MathUtils.lerp(car.driftBlend, Number(Boolean(drifting)), 1 - Math.exp(-dt * 13)) : 0;
+    const turnRate = car.grounded ? MathUtils.lerp(1.92, 2.60, car.driftBlend) * reverse : .93;
+    car.forward.applyAxisAngle(car.up, steer * turnRate * dt);
     const heading = car.forward.clone().addScaledVector(car.up, -car.forward.dot(car.up));
     if (heading.lengthSq() < 1e-5) heading.copy(vector(car.body.linvel()).projectOnPlane(car.up));
     if (heading.lengthSq() < 1e-5) heading.set(0, 0, 1).projectOnPlane(car.up);
@@ -169,7 +180,7 @@ export class Match {
     const right = new Vector3().crossVectors(car.up, car.forward).normalize();
 
     if (car.grounded) {
-      velocity.addScaledVector(right, -velocity.dot(right) * (1 - Math.exp(-dt * 11)));
+      velocity.addScaledVector(right, -velocity.dot(right) * (1 - Math.exp(-dt * MathUtils.lerp(11, 2.6, car.driftBlend))));
       const gap = Math.max(0, (base?.timeOfImpact ?? supportRadius) - supportRadius);
       velocity.addScaledVector(car.up, -velocity.dot(car.up) - .42 - gap * 12);
       const elevation = vector(this.world.gravity).dot(car.up);
@@ -201,13 +212,10 @@ export class Match {
       car.detach = .17;
     }
     car.boosting = !!controls.boost && car.boost > 0;
-    if (car.boosting) {
-      car.boost = Math.max(0, car.boost - dt * 30);
-      velocity.addScaledVector(car.forward, dt * boostAcceleration);
+    if (!car.grounded) {
+      const targetPitch = Math.abs(throttle) > .15 ? throttle * 1.04 : car.boosting ? .62 : 0;
+      car.pitch = MathUtils.lerp(car.pitch, targetPitch, 1 - Math.exp(-dt * 9));
     }
-
-    velocity.clampLength(0, maxCarSpeed);
-    car.speed = velocity.dot(car.forward);
     car.steer = steer;
     if (!car.grounded && controls.roll) car.roll += dt * 5.2;
     if (car.flip) {
@@ -215,8 +223,16 @@ export class Match {
       if (car.flip.age >= .52) car.flip = null;
     }
     car.rotation.setFromRotationMatrix(new Matrix4().makeBasis(right, car.up, car.forward));
+    if (car.pitch) car.rotation.multiply(new Quaternion().setFromAxisAngle(localRight, -car.pitch));
     if (car.flip) car.rotation.premultiply(new Quaternion().setFromAxisAngle(car.flip.axis, car.flip.age / .52 * Math.PI * 2));
-    if (car.roll) car.rotation.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), car.roll));
+    if (car.roll) car.rotation.multiply(new Quaternion().setFromAxisAngle(localForward, car.roll));
+    if (car.boosting) {
+      car.boost = Math.max(0, car.boost - dt * 30);
+      const thrust = car.grounded ? car.forward : localForward.clone().applyQuaternion(car.rotation);
+      velocity.addScaledVector(thrust, dt * boostAcceleration);
+    }
+    velocity.clampLength(0, maxCarSpeed);
+    car.speed = velocity.dot(car.forward);
     car.body.setRotation(car.rotation, true);
     car.body.setLinvel(velocity, true);
 
@@ -376,6 +392,8 @@ export class Match {
     }
     this.drive(this.cars[0], controls);
     this.drive(this.cars[1], this.botControls());
+    this.previousBallPosition.copy(this.ball.translation());
+    this.previousBallRotation.copy(this.ball.rotation());
     this.world.step(this.events);
     this.events.drainCollisionEvents((a, b, started) => {
       if (!started || (a !== this.ballCollider.handle && b !== this.ballCollider.handle)) return;

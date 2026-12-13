@@ -408,6 +408,7 @@ export class GameView {
     this.padMeshes = pads.map(pad => makePad(this.arena, pad));
     this.cars = [makeCar(color), makeCar(0xe65d30, 'inferno')];
     this.ball = makeBall();
+    this.ballRotation = new T.Quaternion();
     this.arena.add(...this.cars.map(car => car.root), this.ball);
     this.shadows = [contactShadow(this.arena, 3.7), contactShadow(this.arena, 3.7), contactShadow(this.arena, 2.8)];
     this.ring = mesh(this.arena, new T.RingGeometry(.92, 1.04, 32), new T.MeshBasicMaterial({
@@ -529,8 +530,9 @@ export class GameView {
       model.root.quaternion.slerpQuaternions(car.previousRotation, car.rotation, blend);
       model.animate(dt, car.speed, car.steer, car.boosting, this.time);
     });
-    this.ball.position.copy(match.ball.translation());
-    this.ball.quaternion.copy(match.ball.rotation());
+    this.ball.position.lerpVectors(match.previousBallPosition, match.ball.translation(), blend);
+    this.ballRotation.copy(match.ball.rotation());
+    this.ball.quaternion.slerpQuaternions(match.previousBallRotation, this.ballRotation, blend);
     const bodies = [...this.cars.map(car => car.root), this.ball];
     this.shadows.forEach((shadow, i) => {
       const p = bodies[i].position;

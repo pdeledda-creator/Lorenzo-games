@@ -325,3 +325,47 @@ test('un tiro respinto vicino alla porta vale 75 punti come parata epica', () =>
   assert.equal(match.stats[0].pts, 77);
   assert.deepEqual(match.playerAward, { kind: 'saves', points: 75 });
 }));
+
+test('il turbo in aria aumenta la quota dopo il salto e consuma carburante', () => {
+  const heights = [];
+  for (const boost of [false, true]) {
+    withMatch(match => {
+      match.botControls = () => ({});
+      const car = match.cars[0];
+      match.step({ jump: true });
+      advance(match, 96, { boost });
+      heights.push(car.body.translation().y);
+      if (boost) {
+        assert.ok(!car.grounded && car.pitch > .5 && car.body.linvel().y > 9);
+        assert.ok(car.boost < 10);
+        car.boost = 0;
+        const speed = car.body.linvel().y;
+        advance(match, 8, { boost: true });
+        assert.ok(car.body.linvel().y < speed);
+      }
+    });
+  }
+  assert.ok(heights[1] > heights[0] + 5);
+});
+
+test('il drift aumenta la scivolata laterale e rilascia l’aderenza gradualmente', () => {
+  const slips = [];
+  for (const drift of [false, true]) {
+    withMatch(match => {
+      match.botControls = () => ({});
+      const car = match.cars[0];
+      car.body.setLinvel({ x: 0, y: 0, z: 24 }, true);
+      advance(match, 58, { steer: 1, throttle: 1, drift });
+      const side = new Vector3().crossVectors(car.up, car.forward);
+      slips.push(Math.abs(side.dot(car.body.linvel())));
+      if (drift) {
+        assert.ok(car.driftBlend > .9);
+        match.step({ steer: 1, throttle: 1 });
+        assert.ok(car.driftBlend > .7 && car.driftBlend < 1);
+        advance(match, 38, { throttle: 1 });
+        assert.ok(car.driftBlend < .03);
+      }
+    });
+  }
+  assert.ok(slips[1] > slips[0] * 2);
+});
